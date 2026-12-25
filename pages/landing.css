@@ -1,0 +1,442 @@
+.landing .landingHero p.availability {
+  margin-top: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.landing p.availability a {
+  display: inline;
+  color: #5140cf;
+  text-decoration: underline;
+}
+.landing {
+  background:
+    radial-gradient(ellipse 65% 42% at 80% 22%, #e8e4ff, transparent),
+    linear-gradient(#fafaff, #f4f4ff 49%, #fff 86%);
+  min-height: 100svh;
+  overflow: clip;
+}
+.landing > :is(header, main, footer) {
+  max-width: 1200px;
+  margin: auto;
+  padding: 0 4%;
+}
+.landing > header {
+  height: 92px;
+}
+.landing a,
+.landing nav,
+.landingEyebrow,
+.landingActions,
+.sampleTip,
+.landingSteps > div > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.landing a,
+.landing summary {
+  font-weight: 800;
+  min-height: 44px;
+}
+.landing a:hover {
+  color: #5140cf;
+}
+.landingBrand {
+  font-size: 29px;
+  letter-spacing: -1.6px;
+}
+.landingBrand img {
+  border-radius: 27%;
+  transform: rotate(-10deg);
+}
+.landing nav {
+  gap: 36px;
+}
+.landingLogin {
+  border: 1px solid #d1ccef;
+  background: #ffffffb0;
+  border-radius: 14px;
+  padding: 0 17px;
+}
+.landingHero {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  gap: 2%;
+  padding: 64px 0 86px;
+}
+.landingEyebrow {
+  color: #5140cf;
+  font-size: 14px;
+  font-weight: 800;
+}
+.landing h1 {
+  display: block;
+  font-size: clamp(38px, 5vw, 64px);
+  letter-spacing: -0.063em;
+  line-height: 1.09;
+  margin: 18px 0 22px;
+}
+.landing h1 span {
+  color: #5741d6;
+}
+.landing p {
+  text-align: left;
+  color: #535d7d;
+  font-size: 16px;
+  margin: 0;
+  line-height: 1.65;
+}
+.landingHero p {
+  max-width: 450px;
+  font-size: clamp(16px, 1.5vw, 18px);
+}
+.landingActions {
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 32px;
+}
+.landingActions a {
+  border-radius: 16px;
+  background: white;
+  box-shadow:
+    0 4px 14px #3025720c,
+    inset 0 0 0 1px #dedcf2;
+  min-height: 54px;
+  padding: 0 21px;
+  justify-content: center;
+  font-size: 15px;
+}
+.landingActions a:first-child {
+  color: white;
+  background: #5140cf;
+  box-shadow: 0 8px 20px #5140cf36;
+}
+.landingActions a:first-child:hover {
+  background: #3b2bb4;
+}
+.sampleScene {
+  position: relative;
+  aspect-ratio: 1.06;
+  width: min(100%, 470px);
+  margin: auto;
+  container-type: inline-size;
+  isolation: isolate;
+}
+.sampleOrbit {
+  position: absolute;
+  inset: 3% 1% 4%;
+  border-radius: 50%;
+  background:
+    radial-gradient(#9582e983 1px, transparent 1.4px) 0 0/14px 14px,
+    linear-gradient(145deg, #e7e0ff, #cdc8fa);
+  transform: rotate(-14deg);
+  z-index: -2;
+}
+.sampleOrbit:before,
+.sampleOrbit:after {
+  content: "";
+  position: absolute;
+  inset: -5%;
+  border-radius: 50%;
+  border: 1px solid #c8bef5;
+}
+.sampleOrbit:after {
+  inset: -10%;
+  opacity: 0.4;
+}
+.samplePaper {
+  position: absolute;
+  inset: 4% 15% auto;
+  background: linear-gradient(145deg, #7555ed, #4332bc);
+  transform: rotate(7deg);
+  border-radius: 6cqw;
+  padding: 3cqw 4cqw 4cqw;
+  box-shadow:
+    inset 0 2px 1px #ffffff70,
+    0 5px #35269b,
+    0 23px 32px #3f309b38;
+}
+.sampleGrid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1.1cqw;
+  text-align: center;
+}
+.sampleGrid strong {
+  color: white;
+  font-size: 5.2cqw;
+  font-weight: 850;
+  line-height: 1.35;
+  margin-bottom: 1.4cqw;
+}
+.sampleGrid :is(button, span) {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 2.4cqw;
+  background: #fff;
+  color: #211e55;
+  font-size: 4.3cqw;
+  letter-spacing: -0.05em;
+  box-shadow: inset 0 -2px #0001;
+}
+.sampleGrid [aria-pressed="true"] {
+  background: #55ead0;
+  color: #143955;
+}
+.sampleGrid button svg {
+  position: absolute;
+  top: 5%;
+  right: 4%;
+  width: 2.6cqw;
+  stroke-width: 3;
+}
+.sampleGrid span {
+  background: #ffda68;
+  color: #915000;
+}
+.sampleGrid span svg {
+  width: 6cqw;
+}
+.sampleGrid button:hover {
+  transform: translateY(-2px);
+}
+.sampleGrid .nextBall {
+  background: #fff5c8;
+  box-shadow: inset 0 0 0 3px #ffbf31;
+}
+.sampleDecor {
+  pointer-events: none;
+}
+.sampleDecor > * {
+  position: absolute;
+}
+.sampleDecor .rose {
+  top: 1%;
+  left: 4%;
+  width: 18cqw;
+  height: 18cqw;
+  font-size: 6cqw;
+}
+.sampleDecor .mint {
+  left: -2%;
+  bottom: 16%;
+  width: 16cqw;
+  height: 16cqw;
+  font-size: 5cqw;
+}
+.sampleDecor .yellow {
+  right: -1%;
+  bottom: 13%;
+  width: 23cqw;
+  height: 23cqw;
+  font-size: 8cqw;
+}
+.sampleDecor svg {
+  color: #ffbf28;
+  right: 1%;
+  top: 15%;
+  width: 8cqw;
+  height: 8cqw;
+  transform: rotate(18deg);
+}
+.sampleDecor svg:last-child {
+  left: 1%;
+  top: 42%;
+  width: 5cqw;
+  transform: rotate(-20deg);
+}
+.sampleTip {
+  position: absolute;
+  bottom: -4%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #192352;
+  padding: 0 16px;
+  height: 42px;
+  border-radius: 16px;
+  color: white;
+  white-space: nowrap;
+  box-shadow: 0 7px 18px #26166626;
+  font-size: 13px;
+  font-weight: 800;
+}
+.sampleTip button {
+  color: #ffdb79;
+  height: 100%;
+}
+.landing h2 {
+  font-size: clamp(30px, 3vw, 40px);
+  letter-spacing: -0.05em;
+  margin: 0 0 26px;
+}
+#como-jogar {
+  padding: 46px 0 72px;
+}
+.landingSteps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+.landingSteps > div {
+  background: #fff;
+  padding: 27px;
+  border-radius: 24px;
+  border: 1px solid #eae9f9;
+  box-shadow: 0 10px 30px #22145907;
+}
+.landingSteps > div > div {
+  border-radius: 16px;
+  width: 50px;
+  height: 50px;
+  justify-content: center;
+  background: #eeeaff;
+  color: #5140cf;
+}
+.landingSteps > div:nth-child(2) > div {
+  color: #08775e;
+  background: #d7fbef;
+}
+.landingSteps > div:last-child > div {
+  color: #935300;
+  background: #fff0c0;
+}
+.landing h3 {
+  font-size: 20px;
+  margin: 18px 0 8px;
+}
+.landingSteps p,
+#duvidas p {
+  font-size: 15px;
+}
+#duvidas {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 28px;
+  padding: 36px 0 80px;
+}
+.landing details {
+  border-bottom: 1px solid #e2e2f4;
+  padding: 8px 0;
+}
+.landing summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  gap: 12px;
+  font-size: 16px;
+}
+.landing summary::-webkit-details-marker {
+  display: none;
+}
+.landing summary svg {
+  color: #5140cf;
+  flex: none;
+}
+.landing details[open] svg {
+  transform: rotate(180deg);
+}
+#duvidas p {
+  padding: 6px 20px 16px 0;
+}
+.landing footer {
+  border-top: 1px solid #e6e5f4;
+  height: 100px;
+}
+@media (max-width: 910px) {
+  .landingActions a {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .landingSteps > div {
+    padding: 20px;
+  }
+}
+@media (max-width: 780px) {
+  .landing > header {
+    height: 74px;
+  }
+  .landing nav {
+    display: none;
+  }
+  .landingHero {
+    grid-template-columns: 1fr;
+    gap: 52px;
+    padding: 40px 0 44px;
+    text-align: center;
+  }
+  .landing h1 {
+    font-size: clamp(32px, 9.8vw, 58px);
+    margin: 14px 0 18px;
+  }
+  .landingHero p {
+    text-align: center;
+    margin: auto;
+  }
+  .landingEyebrow,
+  .landingActions {
+    justify-content: center;
+  }
+  .landingActions {
+    margin-top: 22px;
+    gap: 8px;
+  }
+  .sampleScene {
+    width: min(91%, 410px);
+  }
+  .landingSteps,
+  #duvidas {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .landingSteps > div {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 15px;
+  }
+  .landingSteps > div > div {
+    grid-row: span 2;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+  .landing h3 {
+    margin: 0;
+    font-size: 18px;
+  }
+  .landing h2 {
+    margin-bottom: 18px;
+  }
+  #como-jogar {
+    padding-bottom: 18px;
+  }
+  #duvidas {
+    padding-bottom: 50px;
+    gap: 0;
+  }
+}
+@media (max-width: 420px) {
+  .landingBrand {
+    font-size: 24px;
+    gap: 7px;
+  }
+  .landingBrand img {
+    width: 34px;
+  }
+  .landingLogin {
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  .landingActions a {
+    gap: 6px;
+    font-size: 13px;
+    min-height: 48px;
+    padding: 0 10px;
+  }
+  .landingSteps > div {
+    padding: 18px 14px;
+  }
+}

@@ -3,12 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#192352" />
-    <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="./192.png" />
-    <title>Bingo • Minha cartela</title>
-    <script type="module" crossorigin src="./assets/index-DrdKoGkC.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-B8A3zAJe.css">
+    <meta name="theme-color" content="#5140cf" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content="Use sua gaiola de bingo, convide a família pelo celular e confira os ganhadores de cada rodada." />
+    <title>Bingo em família • Cartela no celular</title>
+    <script>
+      if (/^#[a-z0-9]{6}(?:[~&]|$)/i.test(location.hash) || history.state?.bingo?.code)
+        location.replace("./demo.html" + location.hash);
+    </script>
+    <script src="./destino.js"></script>
+    <script type="module" crossorigin src="./assets/index-BZvAbO30.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Bflu4LUV.css">
   </head>
   <body>
     <div id="root"></div>
