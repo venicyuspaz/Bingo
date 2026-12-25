@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowRight,
   Check,
   ChevronDown,
+  CirclePlay,
   Gift,
   RotateCcw,
   Star,
@@ -124,6 +125,7 @@ function Sample() {
 }
 
 export function Landing() {
+  const video = useRef<HTMLVideoElement>(null);
   const root = "./";
   const play = server ?? "#disponibilidade";
   return (
@@ -157,16 +159,44 @@ export function Landing() {
               <a href={play}>
                 Vamos jogar <ArrowRight size={19} />
               </a>
+              <button
+                className="watchBingo"
+                aria-controls="video"
+                onClick={() => {
+                  const player = video.current;
+                  if (!player) return;
+                  player.focus({ preventScroll: true });
+                  player.scrollIntoView({ block: "center" });
+                  void player.play().catch(() => player.focus());
+                }}
+              >
+                <CirclePlay size={22} /> Ver vídeo · 58 s
+              </button>
             </div>
-            <p className="availability" id="disponibilidade">
-              {!server && "Partidas temporariamente indisponíveis."}{" "}
-              <a href="./demo.html">Testar a demonstração local</a>
-            </p>
+            {!server && (
+              <p className="availability" id="disponibilidade">
+                Partidas temporariamente indisponíveis.
+              </p>
+            )}
           </div>
           <Sample />
         </section>
         <section id="como-jogar">
           <h2>Como jogar</h2>
+          <video
+            ref={video}
+            id="video"
+            aria-label="Como jogar Bingo, da criação do grupo à premiação"
+            controls
+            playsInline
+            preload="none"
+            width={720}
+            height={1280}
+            poster="./capa.jpg"
+            src="./bingo.mp4"
+          >
+            <a href="./bingo.mp4">Abrir vídeo do Bingo</a>
+          </video>
           <div className="landingSteps">
             {steps.map(([Icon, title, body], i) => (
               <div key={title}>

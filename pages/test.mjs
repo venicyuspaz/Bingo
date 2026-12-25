@@ -43,6 +43,20 @@ try {
         ),
     ).toEqual([]);
   }
+  await expect(p.locator('a[href="./demo.html"]')).toHaveCount(0);
+  const video = p.locator("#video");
+  await expect(video).toHaveJSProperty("paused", true);
+  for (const width of [375, 1280]) {
+    await p.setViewportSize({ width, height: 812 });
+    await p.getByRole("button", { name: /Ver vídeo/ }).tap();
+    await expect(video).toBeInViewport({ ratio: 0.98 });
+    await expect.poll(() => video.evaluate(v => v.currentTime), { timeout: 20000 }).toBeGreaterThan(0.15);
+    await expect(video).toHaveJSProperty("duration", 58);
+    await video.evaluate(v => { v.currentTime = 44; });
+    await expect.poll(() => video.evaluate(v => v.currentTime), { timeout: 20000 }).toBeGreaterThan(44.15);
+    await video.evaluate(v => { v.pause(); v.currentTime = 0; });
+  }
+  console.log("OK vídeo de 58 s, reprodução e avanço");
   await p.getByRole("button", { name: "62", exact: true }).tap();
   await expect(p.locator(".sampleTip")).toContainText("Bingo!");
   const links = p.getByRole("link", { name: "Vamos jogar", exact: true });
@@ -64,10 +78,8 @@ try {
     }
     await p.goto(base);
   }
-  await p.locator('a[href="./demo.html"]').click();
-  await expect(p.locator(".startCard")).toHaveCount(2);
   expect(errors).toEqual([]);
-  console.log("OK", base, "demo, cartela, larguras");
+  console.log("OK", base, "cartela, larguras");
 } finally {
   await browser.close();
   local?.httpServer.close();

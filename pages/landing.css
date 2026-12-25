@@ -3,10 +3,19 @@
   font-size: 13px;
   line-height: 1.6;
 }
-.landing p.availability a {
-  display: inline;
+.landing .watchBingo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 10px;
+  min-height: 46px;
+  font-size: 15px;
   color: #5140cf;
-  text-decoration: underline;
+  border-radius: 14px;
+}
+.landing .watchBingo:hover {
+  background: #eeeaff;
 }
 .landing {
   background:
@@ -101,7 +110,7 @@
   justify-content: center;
   font-size: 15px;
 }
-.landingActions a:only-child {
+.landingActions a:first-child {
   min-width: min(100%, 224px);
   justify-content: center;
   color: white;
@@ -269,14 +278,36 @@
   margin: 0 0 26px;
 }
 #como-jogar {
-  padding: 46px 0 72px;
+  padding: 36px 0 60px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 38%);
+  column-gap: 5%;
+  align-items: center;
+}
+#como-jogar h2 {
+  align-self: end;
+}
+#video {
+  grid-area: 1 / 2 / 3 / 3;
+  width: min(100%, 360px, 46svh);
+  height: auto;
+  aspect-ratio: 9 / 16;
+  justify-self: center;
+  background: #181746;
+  box-shadow: 0 18px 46px #28196325;
+  border-radius: 24px;
+  scroll-margin-block: 5svh;
 }
 .landingSteps {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr;
+  align-self: start;
   gap: 18px;
 }
 .landingSteps > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 18px;
   background: #fff;
   padding: 27px;
   border-radius: 24px;
@@ -284,6 +315,7 @@
   box-shadow: 0 10px 30px #22145907;
 }
 .landingSteps > div > div {
+  grid-row: span 2;
   border-radius: 16px;
   width: 50px;
   height: 50px;
@@ -301,7 +333,7 @@
 }
 .landing h3 {
   font-size: 20px;
-  margin: 18px 0 8px;
+  margin: 0;
 }
 .landingSteps p,
 #duvidas p {
@@ -387,26 +419,22 @@
     grid-template-columns: 1fr;
     gap: 12px;
   }
-  .landingSteps > div {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 6px 15px;
-  }
   .landingSteps > div > div {
-    grid-row: span 2;
     width: 40px;
     height: 40px;
     border-radius: 12px;
   }
-  .landing h3 {
-    margin: 0;
-    font-size: 18px;
-  }
+  .landing h3 { font-size: 18px; }
   .landing h2 {
     margin-bottom: 18px;
   }
   #como-jogar {
+    grid-template-columns: 1fr;
     padding-bottom: 18px;
+  }
+  #video {
+    grid-area: auto;
+    margin-bottom: 28px;
   }
   #duvidas {
     padding-bottom: 50px;
