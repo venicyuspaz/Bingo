@@ -1,0 +1,167 @@
+.welcome {
+  min-height: calc(100svh - 44px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px 4px 6vh;
+}
+.welcomeTitle {
+  text-align: center;
+  margin-bottom: 12px;
+}
+.welcomeTitle h1 {
+  display: block;
+  font-size: clamp(54px, 16vw, 76px);
+  font-weight: 850;
+  line-height: 1.12;
+  letter-spacing: -4px;
+}
+.welcomeTitle p {
+  margin: 14px 0 0;
+  font-size: 17px;
+  color: #444d70;
+}
+.lottery {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 104px;
+  margin: 0 auto 4px;
+}
+.lotteryBall {
+  height: 64px;
+  width: 64px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  border-radius: 50%;
+  font-size: 21px;
+  font-weight: 850;
+  box-shadow:
+    inset -5px -6px 10px #1b124323,
+    0 9px 12px #2028581e;
+}
+.lotteryBall:before {
+  content: "";
+  position: absolute;
+  inset: 20%;
+  background: #fff;
+  z-index: -1;
+  border-radius: 50%;
+  box-shadow: inset 1px 2px 4px #44327730;
+}
+.lotteryBall.mint {
+  background: radial-gradient(circle at 30% 15%, #b3ffee, #36d7bd 60%, #028695);
+  transform: translate(9px, 10px) rotate(-19deg);
+}
+.lotteryBall.yellow {
+  height: 90px;
+  width: 90px;
+  z-index: 1;
+  background: radial-gradient(circle at 30% 15%, #fff9bd, #ffd250 54%, #ec870a);
+  font-size: 34px;
+  transform: rotate(11deg);
+}
+.lotteryBall.rose {
+  background: radial-gradient(circle at 30% 15%, #ffdae6, #ff7899 65%, #db3f83);
+  transform: translate(-9px, 4px) rotate(19deg);
+}
+.startCard {
+  border-radius: 23px;
+  background: #fff;
+  box-shadow: 0 9px 25px #22275d10;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  text-align: left;
+  padding: 22px 17px;
+  min-height: 118px;
+  transition: transform 0.18s;
+}
+.startCard:active {
+  transform: scale(0.98);
+}
+.startIcon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  color: #5440d2;
+  background: #efeefe;
+  border-radius: 16px;
+}
+.startCard b {
+  font-size: clamp(17px, 4.8vw, 21px);
+  letter-spacing: -0.6px;
+  font-weight: 850;
+}
+.startCard span > span {
+  display: block;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 5px;
+  color: #586084;
+  font-weight: 600;
+}
+.joinCard {
+  background: linear-gradient(120deg, #4c38cb, #6249e1);
+  color: white;
+  box-shadow: 0 10px 22px #4f33da32;
+}
+.joinCard .startIcon {
+  background: #ffffff24;
+  color: #fff;
+}
+.joinCard span > span {
+  color: #f1edff;
+}
+.groups form [data-slot] {
+  width: 100%;
+}
+.groups .resume {
+  border-top: 1px solid #e8e8f2;
+  padding-top: 10px;
+  margin-top: 12px;
+}
+.resume button {
+  padding: 12px 0;
+  color: #5140cf;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.gameTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.gameTitle button {
+  padding: 8px;
+  color: #5140cf;
+}
+@media (max-width: 360px) {
+  .startCard {
+    gap: 10px;
+    padding: 18px 12px;
+  }
+  .startIcon {
+    width: 42px;
+    height: 42px;
+  }
+  .welcome {
+    padding-inline: 2px;
+  }
+}
+@media (max-height: 570px) {
+  .lottery {
+    display: none;
+  }
+  .welcome {
+    padding-block: 8px;
+  }
+}

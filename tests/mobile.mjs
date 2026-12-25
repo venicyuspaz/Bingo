@@ -6,109 +6,50 @@ const server = process.env.BINGO_URL
   : await preview({ preview: { host: "127.0.0.1", port: 4198 } });
 const browser = await chromium.launch({ channel: "chrome" });
 try {
-  const page = await browser.newPage({
+  const context = await browser.newContext({
     viewport: { width: 375, height: 812 },
     hasTouch: true,
   });
+  const page = await context.newPage();
   await page.goto(process.env.BINGO_URL || "http://127.0.0.1:4198/");
   page.setDefaultTimeout(20000);
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
-  await click("62");
-  await page.getByText("Bingo!", { exact: true }).waitFor();
-  await page.reload();
-  await page.getByText("Bingo!", { exact: true }).waitFor();
-  assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
-  await click("Desfazer marca");
-  await click("62");
-  await click("Gritar bingo!");
-  await click("Organizador");
-  assert.ok(
-    await page.getByRole("button", { name: "Finalizar rodada" }).isDisabled(),
-  );
+  const dialog = page.locator("dialog");
+  const submit = () =>
+    dialog.getByRole("button", { name: "Criar grupo", exact: true }).click();
   const ball = page.getByLabel("Bola sorteada");
-  await ball.fill("62");
-  assert.ok(await page.getByText("Essa bola já saiu.").isVisible());
-  await ball.fill("65");
-  await click("Registrar");
   const check = (name) =>
     page
       .locator(".person")
       .filter({ hasText: name })
       .filter({ hasText: "Conferir" })
       .click();
-  await check("Carlos");
-  await page.getByText("Não saíram: O65").waitFor();
-  assert.ok(
-    await page.getByRole("button", { name: "Confirmar vitória" }).isDisabled(),
-  );
-  await click("Recusar pedido");
-  await ball.fill("12");
-  await click("Registrar");
-  for (const name of ["Maria", "Você"]) {
-    await check(name);
-    await click("Confirmar vitória");
-  }
-  assert.equal(await page.getByText("Confirmado", { exact: true }).count(), 2);
-  await page.setViewportSize({ width: 320, height: 740 });
-  assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
-  await click("Finalizar rodada");
-  await click("Continuar jogando");
-  await click("Finalizar rodada");
-  await click("Encerrar e salvar relatório");
-  await page.locator(".standing").filter({ hasText: "Por uma bola" }).waitFor();
-  await page.getByText("Você • Maria").waitFor();
-  const download = page.waitForEvent("download");
-  await page.getByText("Baixar imagem").click();
-  const png = await download;
-  assert.equal(png.suggestedFilename(), "bingo-rodada-1.png");
-  if (process.env.BINGO_CAPTURE) await png.saveAs(process.env.BINGO_CAPTURE);
-  await page.reload();
-  await page.getByText("Você • Maria").waitFor();
-  await click("Organizador");
-  await click("Nova rodada");
-  await page.getByLabel("Regra de vitória").selectOption("full");
-  await click("Iniciar do zero");
-  await click("Histórico de relatórios (1)");
-  await page.locator(".archiveItem").click();
-  await page.getByText("Você • Maria").waitFor();
-  await click("Voltar ao histórico");
-  await click("Voltar");
-  await ball.fill("3");
-  await click("Registrar");
-  await click("Desfazer");
-  await click("Jogador");
-  await page.getByText("Faltam 24 números").waitFor();
-  await click("Entrar no grupo");
-  const id = page.getByLabel("Código do grupo");
   const name = page.getByLabel("Seu nome");
-  await id.fill("abcd12");
-  assert.equal(await id.inputValue(), "ABCD12");
+  const home = async () => {
+    await page.getByRole("button", { name: "Entrar como jogador" }).waitFor();
+    assert.equal(await page.getByRole("button").count(), 2);
+    assert.equal(await page.locator(".board,.roles").count(), 0);
+    assert.ok(
+      await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+    );
+  };
+  await home();
+  if (process.env.CAPTURE_HOME) await page.screenshot({ path: "inicio.png" });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await home();
+  await click("Entrar como jogador");
+  assert.equal(await dialog.locator("input").count(), 2);
+  assert.equal(await dialog.locator("select").count(), 0);
+  await page.getByLabel("Código do grupo").fill("abc123");
   await name.fill("  ");
   assert.ok(
-    await page
-      .locator("dialog")
-      .getByRole("button", { name: "Entrar no grupo" })
-      .isDisabled(),
+    await dialog.getByRole("button", { name: "Entrar no grupo" }).isDisabled(),
   );
-  await click("Criar novo grupo");
-  await name.fill("Lia");
-  await click("Criar grupo");
-  const url = await page.getByLabel("Link de convite").inputValue();
-  assert.match(url, /#[A-Z0-9]{6}$/);
-  await click("Fechar");
-  await click("2");
-  await page.goto(url);
-  await id.waitFor();
-  assert.equal(await id.inputValue(), url.slice(-6));
-  assert.equal(await page.locator("input[type=password]").count(), 0);
-  await name.fill("Bruno");
+  await name.fill("Bia");
   await click("Entrar no grupo");
-  await page.getByText("0 de 24 marcados").waitFor();
-  await click("Organizador");
-  await page.getByText("Lia", { exact: true }).waitFor();
-  await page.getByText("Bruno", { exact: true }).waitFor();
-  await click("Jogador");
+  await page.getByText("Jogador · Bia").waitFor();
+  assert.equal(await page.locator(".host").count(), 0);
   await click("Usar foto");
   await page.locator("[type=file]").setInputFiles("public/192.png");
   await page.locator("dialog img").waitFor();
@@ -118,22 +59,6 @@ try {
     await inputs.nth(i).fill(String(n));
   await click("Usar esta cartela e zerar marcas");
   await click("3");
-  for (const [player, marked] of [
-    ["lia", "2"],
-    ["Bruno", "3"],
-  ]) {
-    await click(url.slice(-6));
-    await click("Entrar no grupo");
-    await name.fill(player);
-    await click("Entrar no grupo");
-    await page.locator("dialog").waitFor({ state: "hidden" });
-    assert.equal(
-      await page
-        .getByRole("button", { name: marked, exact: true })
-        .getAttribute("aria-pressed"),
-      "true",
-    );
-  }
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
@@ -142,69 +67,15 @@ try {
   await page.reload();
   await page.getByText("1 de 24 marcados").waitFor();
   await page.context().setOffline(false);
-  await click(url.slice(-6));
-  await click("Criar novo grupo");
-  await name.fill("Bia");
+  await click("Início");
+  await home();
+  await click("Criar grupo");
+  await name.fill("Lia");
   await click("Personalizar");
   await page.getByLabel("Bolas na gaiola").fill("10");
   await page
     .getByText("A cartela não pode ter mais números que a gaiola.")
     .waitFor();
-  await page.getByLabel("Bolas na gaiola").fill("40");
-  await page.getByLabel("Nº na cartela").fill("12");
-  await page.getByLabel("Colunas", { exact: true }).fill("4");
-  await page.getByLabel("Regra de vitória").selectOption("corners");
-  await click("Criar grupo");
-  const customURL = await page.getByLabel("Link de convite").inputValue();
-  await click("Fechar");
-  await page.getByText("0 de 12 marcados").waitFor();
-  await click("Organizador");
-  await ball.fill("41");
-  await page.getByText("Use um número de 1 a 40.").waitFor();
-  for (const n of ["1", "4", "9", "12"]) {
-    await ball.fill(n);
-    await click("Registrar");
-  }
-  await click("Jogador");
-  for (const n of ["1", "4", "9", "12"]) await click(n);
-  await click("Gritar bingo!");
-  await click("Organizador");
-  await check("Bia");
-  await click("Confirmar vitória");
-  await click("Finalizar rodada");
-  await page.getByText("4/12").waitFor();
-  const other = await browser.newPage({
-    viewport: { width: 375, height: 812 },
-  });
-  await other.goto(customURL);
-  await other.getByLabel("Seu nome").fill("Nina");
-  await other
-    .locator("dialog")
-    .getByRole("button", { name: "Entrar no grupo" })
-    .click();
-  await other.getByText("0 de 12 marcados").waitFor();
-  await other.getByText("Quatro cantos", { exact: true }).waitFor();
-  await other.getByRole("button", { name: customURL.slice(-6) }).click();
-  await other.getByText("Criar novo grupo").click();
-  await other.getByLabel("Seu nome").fill("Leo");
-  await other.getByRole("button", { name: "90", exact: true }).click();
-  if (process.env.CAPTURE_FORMAT)
-    await other.screenshot({ path: "settings.png" });
-  await other.getByRole("button", { name: "Criar grupo", exact: true }).click();
-  await other.getByLabel("Fechar").click();
-  await other.getByText("0 de 15 marcados").waitFor();
-  assert.equal(await other.locator(".board button").count(), 15);
-  assert.equal(await other.locator(".board .blank").count(), 12);
-  assert.ok(
-    await other.evaluate(() => document.body.scrollWidth <= innerWidth),
-  );
-  if (process.env.CAPTURE_FORMAT)
-    await other.screenshot({ path: "ticket.png" });
-  await click("Continuar jogando");
-  await click(customURL.slice(-6));
-  await click("Criar novo grupo");
-  await name.fill("Nina");
-  await click("Personalizar");
   await page.getByLabel("Bolas na gaiola").fill("60");
   await page.getByLabel("Nº na cartela").fill("4");
   await page.getByLabel("Colunas", { exact: true }).fill("2");
@@ -213,48 +84,78 @@ try {
   await click("Adicionar brinde extra");
   await page.getByLabel("Brinde extra 1").fill("Caneca");
   await page.getByLabel("Ordem dos prêmios").selectOption("before");
+  await submit();
+  const url = await page.getByLabel("Link de convite").inputValue();
+  const code = new URL(url).hash.slice(1, 7);
+  await click("Abrir painel");
+  await page.getByText("Jogadores · 0").waitFor();
+  assert.equal(await page.locator(".board").count(), 0);
+  await click("Início");
+  await home();
   await click("Criar grupo");
-  const giftURL = await page.getByLabel("Link de convite").inputValue();
-  await click("Fechar");
+  await page.getByText("Retomar grupo criado neste navegador").click();
+  await click("Grupo " + code + " · Lia");
+  await page.getByText("Administrador · Lia").waitFor();
+  const join = async (tab) => {
+    await tab.goto(url);
+    await tab.getByLabel("Código do grupo").waitFor();
+    assert.equal(await tab.getByLabel("Código do grupo").inputValue(), code);
+    await tab.getByLabel("Seu nome").fill("Nina");
+    await tab
+      .getByRole("button", { name: "Entrar no grupo", exact: true })
+      .click();
+    await tab.getByText("Caneca", { exact: true }).waitFor();
+    assert.equal(await tab.locator(".host,.roles").count(), 0);
+  };
   const guest = await browser.newPage();
-  await guest.goto(giftURL);
-  await guest.getByLabel("Seu nome").fill("João");
-  await guest
-    .locator("dialog")
-    .getByRole("button", { name: "Entrar no grupo" })
-    .click();
-  await guest.getByText("Caneca", { exact: true }).waitFor();
+  await join(guest);
   await guest.close();
-  for (const [gift, nums] of [
-    ["Caneca", ["1", "2"]],
-    ["Cesta", ["3", "4"]],
-  ]) {
-    await click("Organizador");
+  const player = await page.context().newPage();
+  await join(player);
+  const play = (n) =>
+    player.getByRole("button", { name: n, exact: true }).click();
+  await page.getByText("Jogadores · 1").waitFor();
+  await ball.fill("61");
+  await page.getByText("Use um número de 1 a 60.").waitFor();
+  async function draw(nums) {
     for (const n of nums) {
       await ball.fill(n);
       await click("Registrar");
     }
-    await click("Jogador");
-    for (const n of nums) await click(n);
-    await click("Gritar bingo!");
-    assert.equal(await page.locator(".prizePick").count(), 1);
-    await page.locator(".prizePick").filter({ hasText: gift }).click();
-    await click("Organizador");
+  }
+  async function win(gift) {
+    await play("Gritar bingo!");
+    await player.locator(".prizePick").filter({ hasText: gift }).click();
     await check("Nina");
     await click("Confirmar vitória");
-    await click("Jogador");
+    await player
+      .locator(".giftItem")
+      .filter({ hasText: gift })
+      .filter({ hasText: "Nina" })
+      .waitFor();
   }
-  await click("Organizador");
+  await draw(["1", "2"]);
+  await ball.fill("2");
+  await page.getByText("Essa bola já saiu.").waitFor();
+  await play("1");
+  await play("2");
+  await win("Caneca");
+  await draw(["3", "4"]);
+  await play("3");
+  await play("4");
+  await win("Cesta");
   await click("Finalizar rodada");
   await click("Encerrar e salvar relatório");
-  await page.getByText("Nina · 2ª bola").waitFor();
-  await page.getByText("Nina · 4ª bola").waitFor();
+  await player.getByText("Nina · 4ª bola").waitFor();
+  assert.equal(
+    await player.getByText("Abrir painel do organizador").count(),
+    0,
+  );
   await page.getByText("Baixar imagem").waitFor();
-  if (process.env.CAPTURE_GIFTS) {
-    const download = page.waitForEvent("download");
-    await page.getByText("Baixar imagem").click();
-    await (await download).saveAs("brindes.png");
-  }
+  const download = page.waitForEvent("download");
+  await page.getByText("Baixar imagem").click();
+  assert.equal((await download).suggestedFilename(), "bingo-rodada-1.png");
+  await page.reload();
   await click("Nova rodada");
   await page.getByLabel("Brinde principal").fill("Mochila");
   await click("Adicionar brinde extra");
@@ -266,29 +167,12 @@ try {
   await repeat.click();
   await page.getByLabel("Ordem dos prêmios").selectOption("parallel");
   await click("Iniciar do zero");
-  await page.getByText("Mochila", { exact: true }).waitFor();
-  await page.reload();
-  await page.getByText("Um prêmio de linha por jogador").waitFor();
-  await click("Organizador");
-  for (const n of ["1", "2", "3", "4"]) {
-    await ball.fill(n);
-    await click("Registrar");
-  }
-  await click("Jogador");
-  for (const n of ["1", "2", "3", "4"]) await click(n);
-  await click("Gritar bingo!");
-  await page.locator(".prizePick").filter({ hasText: "Caneca" }).click();
-  await click("Organizador");
-  await check("Nina");
-  await click("Confirmar vitória");
-  await click("Jogador");
-  await page.getByText("Limite atingido").waitFor();
-  await click("Gritar bingo!");
-  assert.equal(await page.locator(".prizePick").count(), 1);
-  await page.locator(".prizePick").filter({ hasText: "Mochila" }).click();
-  await click("Organizador");
-  await check("Nina");
-  await click("Confirmar vitória");
+  await player.getByText("Um prêmio de linha por jogador").waitFor();
+  await draw(["1", "2", "3", "4"]);
+  for (const n of ["1", "2", "3", "4"]) await play(n);
+  await win("Caneca");
+  await player.getByText("Limite atingido").waitFor();
+  await win("Mochila");
   await click("Histórico de relatórios (1)");
   await page.locator(".archiveItem").click();
   await page.getByText("Cesta", { exact: true }).waitFor();

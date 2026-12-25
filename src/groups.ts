@@ -29,12 +29,13 @@ export function switchPlayer(game: Game, name: string): Game {
   const { round } = game;
   const player = round.players.find(same);
   const others = round.players.filter((p) => !same(p));
-  others.push({
-    name: game.name,
-    card: game.card,
-    marks: game.marks,
-    example: game.example,
-  });
+  if (game.name)
+    others.push({
+      name: game.name,
+      card: game.card,
+      marks: game.marks,
+      example: game.example,
+    });
   return {
     ...game,
     name: player?.name ?? name,
@@ -54,7 +55,7 @@ export function createGroup(name: string, format = classic) {
     code,
     game: {
       ...read(code),
-      name,
+      name: "",
       owner: name,
       card: example(format),
       round: { ...start(false, format.rule === "full"), format },

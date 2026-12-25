@@ -7,6 +7,7 @@ export function summarize(round: Round, me: Player, number: number) {
   const format = formatOf(round);
   const lines = patterns(format);
   const rows = [me, ...round.players]
+    .filter((p) => p.name)
     .map(({ name, card }) => {
       const options = full
         ? [card]

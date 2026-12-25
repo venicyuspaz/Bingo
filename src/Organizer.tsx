@@ -29,15 +29,14 @@ type Props = {
   round: Round;
   me: Player;
   update: (r: Round) => void;
-  reset: (sample: boolean, mode: Rule, plan?: Plan) => void;
-  demo: boolean;
+  reset: (mode: Rule, plan?: Plan) => void;
 };
 export function Organizer({
   round,
   me,
   update,
   reset,
-  demo,
+
   reports,
   finish,
 }: Props) {
@@ -61,6 +60,7 @@ export function Organizer({
   const pending = claims.filter((c) => c.status === "Em análise");
   const winners = claims.filter((c) => c.status === "Confirmado");
   const results = [me, ...players]
+    .filter((p) => p.name)
     .map((player) => ({ player, ...review(player, draws, full, f) }))
     .sort((a, b) => a.left - b.left);
   const canUndo = last && claims.every((c) => c.at < draws.length);
@@ -520,27 +520,13 @@ export function Organizer({
               <Button
                 disabled={!!planError(plan, f)}
                 onClick={() => {
-                  reset(false, plan ? "full" : mode, plan);
+                  reset(plan ? "full" : mode, plan);
                   configure(false);
                   setBall("");
                 }}
               >
                 Iniciar do zero
               </Button>
-              {demo && (
-                <button
-                  className="newRound"
-                  onClick={() => {
-                    reset(true, "line");
-                    configure(false);
-                    setMode("line");
-                    setPlan(undefined);
-                    setBall("");
-                  }}
-                >
-                  Repor simulação de linha
-                </button>
-              )}
             </article>
           )}
         </>

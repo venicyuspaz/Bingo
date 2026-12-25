@@ -10,9 +10,9 @@ import {
   type Format,
 } from "./format";
 import { useState } from "react";
-import { Copy, LogIn, Users } from "lucide-react";
+import { Copy, LogIn } from "lucide-react";
 import { Button } from "./ui/button";
-import { codePattern, createGroup, joinGroup, type Game } from "./groups";
+import { codePattern, createGroup, joinGroup, read, type Game } from "./groups";
 type Props = {
   currentPlan?: Plan;
   code: string;
@@ -20,7 +20,8 @@ type Props = {
   invite: string;
   owner: string;
   enter: (id: string, game: Game, created: boolean) => void;
-  leave: () => void;
+  mode: "create" | "join" | "info";
+  close: () => void;
 };
 export function GroupPanel({
   currentPlan,
@@ -29,18 +30,16 @@ export function GroupPanel({
   invite,
   owner,
   enter,
-  leave,
+  mode,
+  close,
 }: Props) {
-  const [mode, modeTo] = useState<"create" | "join" | "info">(
-    invite ? "join" : code ? "info" : "join",
-  );
   const [format, changeFormat] = useState(classic);
   const [plan, setPlan] = useState<Plan>();
   const active: Format = plan ? { ...format, rule: "full" } : format;
   const invited = invite
     ? decode(new URLSearchParams(location.search).get("format"))
     : undefined;
-  const [id, setId] = useState(invite || code);
+  const [id, setId] = useState(invite);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -59,13 +58,12 @@ export function GroupPanel({
     (create
       ? !problem(active) && !planError(plan, active)
       : codePattern.test(id));
-  function change(next: "create" | "join") {
-    changeFormat(classic);
-    setPlan(undefined);
-    modeTo(next);
-    setError("");
-    setName("");
-  }
+  const saved = create
+    ? Object.keys(localStorage)
+        .filter((k) => k.startsWith("bingo:") && codePattern.test(k.slice(6)))
+        .map((k) => k.slice(6))
+        .filter((id) => read(id).owner)
+    : [];
   return (
     <section className="groups">
       <h2>
@@ -102,9 +100,9 @@ export function GroupPanel({
             O convite leva o código e as regras. Em outro aparelho, use o link
             para carregar o formato.
           </p>
-          <Button onClick={() => change("join")}>
+          <Button onClick={close}>
             <LogIn />
-            Entrar no grupo
+            Abrir painel
           </Button>
         </>
       ) : (
@@ -185,22 +183,24 @@ export function GroupPanel({
           {error}
         </p>
       )}
-      <button
-        className="newRound"
-        onClick={() => change(create ? "join" : "create")}
-      >
-        <Users size={17} />
-        {create ? "Entrar no grupo" : "Criar novo grupo"}
-      </button>
-      <p>
-        Protótipo local. Qualquer código de seis letras ou números abre uma
-        rodada neste navegador. Os aparelhos ainda não sincronizam.
-      </p>
-      {code && (
-        <button className="newRound" onClick={leave}>
-          Sair do grupo
-        </button>
+      {saved.length > 0 && (
+        <details className="resume">
+          <summary>Retomar grupo criado neste navegador</summary>
+          {saved.map((id) => (
+            <button
+              type="button"
+              key={id}
+              onClick={() => enter(id, read(id), true)}
+            >
+              Grupo {id} · {read(id).owner}
+            </button>
+          ))}
+        </details>
       )}
+      <p>
+        Protótipo local. A partida fica neste navegador. Os aparelhos ainda não
+        sincronizam.
+      </p>
     </section>
   );
 }

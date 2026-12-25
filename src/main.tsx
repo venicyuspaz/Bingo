@@ -1,3 +1,5 @@
+import { Home } from "./Home";
+import { switchPlayer } from "./groups";
 import { shape, rules, grid } from "./format";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef } from "react";
@@ -9,7 +11,7 @@ import {
   RotateCcw,
   X,
   Trophy,
-  ChevronDown,
+  House,
   Check,
 } from "lucide-react";
 import { Button } from "./ui/button";
@@ -25,24 +27,38 @@ import "./style.css";
 
 import { GroupPanel } from "./GroupPanel";
 import { read, codePattern, type Game } from "./groups";
-type Panel = "group" | "card" | "reset" | "prize" | null;
+type Panel = "create" | "join" | "info" | "card" | "reset" | "prize" | null;
 function invitation() {
   const id = location.hash.slice(1).split("~")[0].toUpperCase();
   return codePattern.test(id) ? id : "";
 }
-const initial = localStorage.getItem("bingo:last") || "";
+const session = history.state?.bingo;
+const initial =
+  !invitation() &&
+  session?.code &&
+  codePattern.test(session.code) &&
+  localStorage.getItem("bingo:" + session.code)
+    ? session.code
+    : "";
 function App() {
-  const [code, setCode] = useState(initial);
-  const [game, setGame] = useState(() => read(initial));
-  const [host, setHost] = useState(false);
+  const [code, setCode] = useState<string>(initial);
+  const [game, setLocal] = useState<Game>(() => {
+    const g = read(initial);
+    return initial && session.player ? switchPlayer(g, session.player) : g;
+  });
+  const [host, setHost] = useState(!!(initial && session.host && game.owner));
+  function setGame(next: Game) {
+    if (code) localStorage.setItem("bingo:" + code, JSON.stringify(next));
+    setLocal(next);
+  }
   const [invite, setInvite] = useState(invitation);
-  const [panel, setPanel] = useState<Panel>(invite ? "group" : null);
+  const [panel, setPanel] = useState<Panel>(invite ? "join" : null);
   useEffect(() => {
     function follow() {
       const id = invitation();
       if (id) {
         setInvite(id);
-        setPanel("group");
+        setPanel("join");
       }
     }
     window.addEventListener("hashchange", follow);
@@ -79,9 +95,15 @@ function App() {
   const nearest = [...open].sort((a, b) => a.left - b.left)[0];
   const { left, completed, percent } = nearest ?? progress(card, marks, f);
   useEffect(() => {
-    localStorage.setItem("bingo:" + code, JSON.stringify(game));
-    localStorage.setItem("bingo:last", code);
-  }, [code, game]);
+    if (!code) return;
+    function sync(event: StorageEvent) {
+      if (event.key !== "bingo:" + code || !event.newValue) return;
+      const latest = read(code);
+      setLocal(host ? latest : switchPlayer(latest, game.name));
+    }
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [code, host, game.name]);
   useEffect(() => {
     if (panel) dialog.current?.showModal();
     else dialog.current?.close();
@@ -91,12 +113,29 @@ function App() {
     }
   }, [panel]);
   function enter(id: string, next: Game, created: boolean) {
-    history.replaceState(null, "", location.pathname);
+    const fresh = !localStorage.getItem("bingo:" + id);
+    localStorage.setItem("bingo:" + id, JSON.stringify(next));
+    history.replaceState(
+      {
+        bingo: { code: id, host: created, player: created ? null : next.name },
+      },
+      "",
+      location.pathname,
+    );
     setInvite("");
-    setGame(next);
-    setHost(false);
+    setLocal(next);
+    setHost(created);
     setCode(id);
-    setPanel(created ? "group" : null);
+    setPanel(created && fresh ? "info" : null);
+    window.scrollTo(0, 0);
+  }
+  function home() {
+    history.replaceState(null, "", location.pathname);
+    setPanel(null);
+    setCode("");
+    setHost(false);
+    setInvite("");
+    window.scrollTo(0, 0);
   }
   function mark(n: number) {
     setGame({ ...game, marks: toggle(marks, n) });
@@ -104,220 +143,206 @@ function App() {
 
   return (
     <main>
-      <header>
-        <h1>
-          <img src="./192.png" alt="" />
-          Bingo
-        </h1>
-        <button className="groupButton" onClick={() => setPanel("group")}>
-          <Users size={17} />
-          {code || "Entrar no grupo"}
-          <ChevronDown size={15} />
-        </button>
-      </header>
-      <nav className="roles">
-        <button aria-pressed={!host} onClick={() => setHost(false)}>
-          Jogador
-        </button>
-        <button
-          aria-label="Organizador"
-          aria-pressed={host}
-          onClick={() => setHost(true)}
-        >
-          Organizador{" "}
-          {round.claims.some((c) => c.status === "Em análise") && (
-            <em>
-              {round.claims.filter((c) => c.status === "Em análise").length}
-            </em>
-          )}
-        </button>
-      </nav>
-      <div className="local">
-        {code
-          ? game.name
-          : round.players.length
-            ? "Simulação com jogadores fictícios"
-            : "Rodada local"}{" "}
-        · Só neste aparelho
-      </div>
-      {host ? (
-        <Organizer
-          key={code}
-          round={round}
-          demo={!code}
-          me={me}
-          update={update}
-          reports={game.reports ?? []}
-          finish={(report) =>
-            setGame({
-              ...game,
-              reports: [report, ...(game.reports ?? [])],
-              round: { ...round, closed: true },
-            })
-          }
-          reset={(sample, mode, plan) => {
-            const full = mode === "full";
-            const format = { ...f, rule: mode };
-            setGame({
-              ...game,
-              round: code
-                ? {
+      {!code ? (
+        <Home choose={setPanel} />
+      ) : (
+        <>
+          <header>
+            <h1>
+              <img src="./192.png" alt="" />
+              Bingo
+            </h1>
+            <button className="groupButton" onClick={home}>
+              <House size={17} />
+              Início
+            </button>
+          </header>
+          <div className="gameTitle">
+            <b>
+              {host
+                ? "Administrador · " + game.owner
+                : "Jogador · " + game.name}
+            </b>
+            {host ? (
+              <button onClick={() => setPanel("info")}>
+                <Users size={16} />
+                Convidar · {code}
+              </button>
+            ) : (
+              <span>Grupo {code}</span>
+            )}
+          </div>
+          {host ? (
+            <Organizer
+              key={code}
+              round={round}
+
+              me={me}
+              update={update}
+              reports={game.reports ?? []}
+              finish={(report) =>
+                setGame({
+                  ...game,
+                  reports: [report, ...(game.reports ?? [])],
+                  round: { ...round, closed: true },
+                })
+              }
+              reset={(mode, plan) => {
+                const full = mode === "full";
+                const format = { ...f, rule: mode };
+                setGame({
+                  ...game,
+                  round: {
                     ...start(false, full),
                     format,
                     plan,
                     players: round.players.map((p) => ({ ...p, marks: [] })),
-                  }
-                : sample
-                  ? start(true)
-                  : { ...start(false, full), format, plan },
-              marks: sample && example ? [3, 17, 52, 7, 48, 41, 71] : [],
-            });
-            window.scrollTo(0, 0);
-          }}
-        />
-      ) : round.closed && game.reports?.length ? (
-        <>
-          <ReportView report={game.reports[0]} />
-          <button className="newRound" onClick={() => setHost(true)}>
-            Abrir painel do organizador
-          </button>
-        </>
-      ) : (
-        <>
-          <section className="hero">
-            <small>● &nbsp; SORTEIO MANUAL</small>
-            <h2 aria-live="polite" key={marks.length}>
-              {done
-                ? "Prêmios definidos"
-                : percent === 100
-                  ? "Cartela cheia!"
-                  : completed
-                    ? "Bingo!"
-                    : left === 1
-                      ? "Falta só 1!"
-                      : "Faltam " + left + " números"}
-            </h2>
-            <div>
-              {nearest
-                ? rules[nearest.rule]
-                : round.full
-                  ? "Objetivo • Cartela cheia"
-                  : completed
-                    ? "Confira com o organizador"
-                    : rules[f.rule]}
-            </div>
-            <div className="balls" aria-hidden="true">
-              <i>{Math.min(23, Math.ceil(f.balls / 2))}</i>
-              <i>{Math.min(7, Math.ceil(f.balls / 5))}</i>
-              <i>{Math.min(54, f.balls)}</i>
-            </div>
-          </section>
-          <PrizeBoard
-            round={round}
-            player={me}
-            number={(game.reports?.length ?? 0) + 1}
-          />
-          <article>
-            <div className="row">
-              <h3>{example ? "Cartela de exemplo" : "Minha cartela"}</h3>
-              {locked ? (
-                <small>Cartela fixada</small>
-              ) : (
-                <button onClick={() => setPanel("card")}>
-                  <Camera size={18} /> {example ? "Usar foto" : "Trocar"}
-                </button>
-              )}
-            </div>
-            <div className="play">
-              <aside>
-                <Trophy size={18} />
-                <div
-                  role="progressbar"
-                  aria-label="Cartela marcada"
-                  aria-valuenow={percent}
-                  className="track"
-                >
-                  <div style={{ height: percent + "%" }} />
+                  },
+                  marks: [],
+                });
+                window.scrollTo(0, 0);
+              }}
+            />
+          ) : round.closed && game.reports?.length ? (
+            <>
+              <ReportView report={game.reports[0]} />
+            </>
+          ) : (
+            <>
+              <section className="hero">
+                <small>● &nbsp; SORTEIO MANUAL</small>
+                <h2 aria-live="polite" key={marks.length}>
+                  {done
+                    ? "Prêmios definidos"
+                    : percent === 100
+                      ? "Cartela cheia!"
+                      : completed
+                        ? "Bingo!"
+                        : left === 1
+                          ? "Falta só 1!"
+                          : "Faltam " + left + " números"}
+                </h2>
+                <div>
+                  {nearest
+                    ? rules[nearest.rule]
+                    : round.full
+                      ? "Objetivo • Cartela cheia"
+                      : completed
+                        ? "Confira com o organizador"
+                        : rules[f.rule]}
                 </div>
-                <strong>{percent}%</strong>
-              </aside>
-              <div
-                className={f.cols > 5 ? "board compact" : "board"}
-                style={grid(f)}
-              >
-                {letters.map((l) => (
-                  <b key={l}>{l}</b>
-                ))}
-                {card.map((n, i) =>
-                  n ? (
-                    <button
-                      key={n}
-                      disabled={!!blocked}
-                      aria-pressed={marks.includes(n)}
-                      onClick={() => mark(n)}
-                    >
-                      {n}
-                      {marks.includes(n) && <Check size={12} />}
-                    </button>
-                  ) : i !== center ? (
-                    <span key={"space" + i} className="blank" aria-hidden />
+                <div className="balls" aria-hidden="true">
+                  <i>{Math.min(23, Math.ceil(f.balls / 2))}</i>
+                  <i>{Math.min(7, Math.ceil(f.balls / 5))}</i>
+                  <i>{Math.min(54, f.balls)}</i>
+                </div>
+              </section>
+              <PrizeBoard
+                round={round}
+                player={me}
+                number={(game.reports?.length ?? 0) + 1}
+              />
+              <article>
+                <div className="row">
+                  <h3>{example ? "Cartela de exemplo" : "Minha cartela"}</h3>
+                  {locked ? (
+                    <small>Cartela fixada</small>
                   ) : (
-                    <span key={0} aria-label="Livre">
-                      <Star fill="currentColor" />
-                    </span>
-                  ),
-                )}
-              </div>
-            </div>
-            <div className="row bottom">
-              <strong>
-                {marks.length} de {f.count} marcados
-              </strong>
-              <button
-                disabled={!marks.length || !!blocked}
-                onClick={() => mark(marks[marks.length - 1])}
+                    <button onClick={() => setPanel("card")}>
+                      <Camera size={18} /> {example ? "Usar foto" : "Trocar"}
+                    </button>
+                  )}
+                </div>
+                <div className="play">
+                  <aside>
+                    <Trophy size={18} />
+                    <div
+                      role="progressbar"
+                      aria-label="Cartela marcada"
+                      aria-valuenow={percent}
+                      className="track"
+                    >
+                      <div style={{ height: percent + "%" }} />
+                    </div>
+                    <strong>{percent}%</strong>
+                  </aside>
+                  <div
+                    className={f.cols > 5 ? "board compact" : "board"}
+                    style={grid(f)}
+                  >
+                    {letters.map((l) => (
+                      <b key={l}>{l}</b>
+                    ))}
+                    {card.map((n, i) =>
+                      n ? (
+                        <button
+                          key={n}
+                          disabled={!!blocked}
+                          aria-pressed={marks.includes(n)}
+                          onClick={() => mark(n)}
+                        >
+                          {n}
+                          {marks.includes(n) && <Check size={12} />}
+                        </button>
+                      ) : i !== center ? (
+                        <span key={"space" + i} className="blank" aria-hidden />
+                      ) : (
+                        <span key={0} aria-label="Livre">
+                          <Star fill="currentColor" />
+                        </span>
+                      ),
+                    )}
+                  </div>
+                </div>
+                <div className="row bottom">
+                  <strong>
+                    {marks.length} de {f.count} marcados
+                  </strong>
+                  <button
+                    disabled={!marks.length || !!blocked}
+                    onClick={() => mark(marks[marks.length - 1])}
+                  >
+                    <Undo2 size={16} />
+                    Desfazer marca
+                  </button>
+                </div>
+              </article>
+              <Button
+                className="shout"
+                disabled={!!blocked || waiting || !marks.length}
+                onClick={() =>
+                  round.plan ? setPanel("prize") : requestPrize()
+                }
               >
-                <Undo2 size={16} />
-                Desfazer marca
-              </button>
-            </div>
-          </article>
-          <Button
-            className="shout"
-            disabled={!!blocked || waiting || !marks.length}
-            onClick={() => (round.plan ? setPanel("prize") : requestPrize())}
-          >
-            <Trophy />
-            {waiting
-              ? "Sem brinde disponível para você"
-              : done
-                ? "Prêmios definidos"
-                : !round.plan && mine?.status === "Confirmado"
-                  ? "Vitória confirmada!"
-                  : blocked
-                    ? "Aguardando conferência"
-                    : "Gritar bingo!"}
-          </Button>
-          {mine && (
-            <p role="status">
-              {mine.status === "Recusado"
-                ? "Pedido recusado. Confira as marcas e tente de novo."
-                : mine.status === "Em análise"
-                  ? "Abra Organizador para conferir o pedido enviado."
-                  : "Bingo confirmado pelo organizador."}
-            </p>
+                <Trophy />
+                {waiting
+                  ? "Sem brinde disponível para você"
+                  : done
+                    ? "Prêmios definidos"
+                    : !round.plan && mine?.status === "Confirmado"
+                      ? "Vitória confirmada!"
+                      : blocked
+                        ? "Aguardando conferência"
+                        : "Gritar bingo!"}
+              </Button>
+              {mine && (
+                <p role="status">
+                  {mine.status === "Recusado"
+                    ? "Pedido recusado. Confira as marcas e tente de novo."
+                    : mine.status === "Em análise"
+                      ? "Aguardando a conferência do administrador."
+                      : "Bingo confirmado pelo organizador."}
+                </p>
+              )}
+              <p>Toque no número sorteado. Toque de novo para desmarcar.</p>
+              <footer>
+                <button disabled={!!blocked} onClick={() => setPanel("reset")}>
+                  <RotateCcw size={16} />
+                  Limpar
+                </button>
+              </footer>
+            </>
           )}
-          <p>Toque no número sorteado. Toque de novo para desmarcar.</p>
-          <footer>
-            <button onClick={() => setPanel("group")}>
-              <Users size={18} />
-              {code ? "Convidar" : "Criar ou entrar"}
-            </button>
-            <button disabled={!!blocked} onClick={() => setPanel("reset")}>
-              <RotateCcw size={16} />
-              Limpar
-            </button>
-          </footer>
         </>
       )}
       <dialog ref={dialog} onCancel={() => setPanel(null)}>
@@ -373,7 +398,9 @@ function App() {
             </Button>
           </>
         )}
-        {panel === "group" && (
+        {(panel === "join" ||
+          panel === "create" ||
+          (panel === "info" && host)) && (
           <GroupPanel
             currentPlan={round.plan}
             current={f}
@@ -382,7 +409,8 @@ function App() {
             owner={game.owner || ""}
             invite={invite}
             enter={enter}
-            leave={() => enter("", read(""), false)}
+            mode={panel}
+            close={() => setPanel(null)}
           />
         )}
       </dialog>
