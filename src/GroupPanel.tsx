@@ -1,14 +1,5 @@
 import { requestEntry, type Admission } from "./admission";
-import { Settings } from "./Settings";
 
-import {
-  classic,
-  problem,
-  encode,
-  decode,
-  description,
-  type Format,
-} from "./format";
 import { useState } from "react";
 import { Copy, LogIn } from "lucide-react";
 import { Button } from "./ui/button";
@@ -18,7 +9,7 @@ type Props = {
   wait: (t: Admission) => void;
 
   code: string;
-  current: Format;
+
   invite: string;
   owner: string;
   enter: (id: string, game: Game, created: boolean) => void;
@@ -29,7 +20,6 @@ export function GroupPanel({
   groupName,
   wait,
 
-  current,
   code,
   invite,
   owner,
@@ -37,11 +27,6 @@ export function GroupPanel({
   mode,
   close,
 }: Props) {
-  const [format, changeFormat] = useState(classic);
-
-  const invited = invite
-    ? decode(new URLSearchParams(location.search).get("format"))
-    : undefined;
   const [id, setId] = useState(invite);
   const [name, setName] = useState("");
   const [title, setTitle] = useState("");
@@ -59,15 +44,13 @@ export function GroupPanel({
   const link =
     location.origin +
     location.pathname +
-    "?format=" +
-    encode(current) +
     "#" +
     code +
     (groupName
       ? "&" + new URLSearchParams({ grupo: groupName }).toString()
       : "");
   const clean = name.trim().replace(/\s+/g, " ").normalize();
-  const ready = !!clean && (create ? !problem(format) : codePattern.test(id));
+  const ready = !!clean && (create || codePattern.test(id));
   const saved = create
     ? Object.keys(localStorage)
         .filter((k) => k.startsWith("bingo:") && codePattern.test(k.slice(6)))
@@ -86,7 +69,7 @@ export function GroupPanel({
       {mode === "info" ? (
         <>
           {groupName && <strong>Código do grupo · {code}</strong>}
-          <p>{description(current)}</p>
+
           {owner && <p>Organizador · {owner}</p>}
           <input
             aria-label="Link de convite"
@@ -124,7 +107,7 @@ export function GroupPanel({
             if (!ready) return;
 
             if (create) {
-              const result = createGroup(clean, format, title);
+              const result = createGroup(clean, title);
 
               enter(result.code, result.game, true);
               return;
@@ -183,17 +166,12 @@ export function GroupPanel({
               recupera a cartela após a aprovação.
             </p>
           )}
-          {create ? (
-            <>
-              <Settings value={format} change={changeFormat} />
-              <p>
-                Depois de criar o grupo, defina as regras e os brindes de cada
-                jogada.
-              </p>
-            </>
-          ) : invited && id === invite ? (
-            <p>{description(invited)}</p>
-          ) : null}
+          {create && (
+            <p>
+              No painel, escolha a gaiola, a cartela, as regras e os brindes de
+              cada jogada.
+            </p>
+          )}
           <Button disabled={!ready}>
             <LogIn />
             {create ? "Criar grupo" : "Solicitar entrada"}

@@ -127,6 +127,12 @@ export function range(f: Format, c: number) {
     Math.floor(((c + 1) * f.balls) / f.cols),
   ];
 }
+export const sameCardFormat = (a: Format, b: Format) =>
+  a.balls === b.balls &&
+  a.count === b.count &&
+  a.cols === b.cols &&
+  a.layout === b.layout &&
+  a.free === b.free;
 export function example(f: Format) {
   const { center, size, ticket } = shape(f);
   let next = 1;

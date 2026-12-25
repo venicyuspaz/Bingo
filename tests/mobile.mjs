@@ -60,18 +60,12 @@ try {
   await page
     .getByLabel("Nome do grupo (opcional)")
     .fill("  Família  Paz & Amigos ");
-  await click("Personalizar");
-  await page.getByLabel("Bolas na gaiola").fill("10");
-  await page
-    .getByText("A cartela não pode ter mais números que a gaiola.")
-    .waitFor();
-  await page.getByLabel("Bolas na gaiola").fill("60");
-  await page.getByLabel("Nº na cartela").fill("4");
-  await page.getByLabel("Colunas", { exact: true }).fill("2");
+  assert.equal(await dialog.locator(".settings").count(), 0);
   assert.equal(await dialog.getByText("Regra de vitória").count(), 0);
   assert.equal(await dialog.locator(".editGifts").count(), 0);
   await submit();
   const url = await page.getByLabel("Link de convite").inputValue();
+  assert.equal(new URL(url).searchParams.has("format"), false);
   const code = new URL(url).hash.slice(1, 7);
   await click("Abrir painel");
   await page.getByText("Configurar jogada 1").waitFor();
@@ -124,6 +118,14 @@ try {
   await ask();
   await click("Aprovar");
   await player.getByText("Preparando a jogada").waitFor();
+  await click("Personalizar");
+  await page.getByLabel("Bolas na gaiola").fill("10");
+  await page
+    .getByText("A cartela não pode ter mais números que a gaiola.")
+    .waitFor();
+  await page.getByLabel("Bolas na gaiola").fill("60");
+  await page.getByLabel("Nº na cartela").fill("4");
+  await page.getByLabel("Colunas", { exact: true }).fill("2");
   const principal = page.getByLabel("Brinde principal");
   const firstExtra = page.getByLabel("Brinde extra 1");
   await page.getByLabel("Objetivo da jogada").selectOption("row");
@@ -249,6 +251,13 @@ try {
     .locator(".report")
     .getByText("Etapa 2 · Principal · Cartela cheia", { exact: true })
     .waitFor();
+  await click("Nova rodada");
+  await click("90");
+  await click("Simples");
+  await page.getByLabel("Objetivo da jogada").selectOption("row");
+  await click("Iniciar jogada");
+  await player.getByText("0 de 15 marcados").waitFor();
+  await page.getByText("Jogadores · 1").waitFor();
   await click("Histórico de relatórios (3)");
   await page.locator(".archiveItem").last().click();
   await page.getByText("Cesta", { exact: true }).waitFor();

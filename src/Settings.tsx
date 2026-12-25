@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  sameCardFormat,
   available,
   description,
   problem,
@@ -18,7 +19,13 @@ export function Settings({
 
   change: (next: Format) => void;
 }) {
-  const [mode, setMode] = useState("75");
+  const [mode, setMode] = useState(
+    () =>
+      Object.keys(presets).find((k) => sameCardFormat(f, presets[k])) ??
+      (sameCardFormat(f, { ...presets["75"], free: false, count: 25 })
+        ? "75"
+        : "custom"),
+  );
   const error = problem(f);
   function update(patch: Partial<Format>) {
     const next = { ...f, ...patch };
@@ -33,7 +40,7 @@ export function Settings({
   }
   return (
     <fieldset className="settings">
-      <legend>Formato do bingo</legend>
+      <legend>Gaiola e cartela</legend>
       <div className="choices">
         {Object.entries(presets).map(([id, p]) => (
           <button

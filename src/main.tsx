@@ -2,7 +2,13 @@ import { Requests, Lobby } from "./AdmissionPanel";
 import { lookup, approved, saveTicket, type Admission } from "./admission";
 import { Home } from "./Home";
 import { switchPlayer } from "./groups";
-import { shape, rules, grid } from "./format";
+import {
+  shape,
+  rules,
+  grid,
+  sameCardFormat,
+  example as sampleCard,
+} from "./format";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -22,7 +28,7 @@ import { Organizer } from "./Organizer";
 import { PrizeBoard } from "./PrizePanel";
 import { openPrizes, prizeProgress } from "./prizes";
 import { ReportView } from "./ReportView";
-import { claim, start, formatOf, type Round } from "./round";
+import { claim, start, formatOf, type Round, type Player } from "./round";
 import { progress, toggle } from "./game";
 import "@fontsource-variable/manrope/index.css";
 import "./style.css";
@@ -247,18 +253,23 @@ function App() {
                     round: { ...round, closed: true },
                   })
                 }
-                reset={(mode, plan) => {
-                  const full = mode === "full";
-                  const format = { ...f, rule: mode };
+                reset={(format, plan) => {
+                  const changed = !sameCardFormat(f, format);
+                  const resetCard = <T extends Player>(player: T) => ({
+                    ...player,
+                    ...(changed
+                      ? { card: sampleCard(format), example: true }
+                      : {}),
+                    marks: [],
+                  });
                   setGame({
-                    ...game,
+                    ...resetCard(game),
                     round: {
-                      ...start(false, full),
+                      ...start(false, format.rule === "full"),
                       format,
                       plan,
-                      players: round.players.map((p) => ({ ...p, marks: [] })),
+                      players: round.players.map(resetCard),
                     },
-                    marks: [],
                   });
                   window.scrollTo(0, 0);
                 }}
@@ -475,7 +486,6 @@ function App() {
             groupName={game.groupName}
             wait={wait}
 
-            current={f}
             key={code + ":" + invite}
             code={code}
             owner={game.owner || ""}

@@ -1,5 +1,13 @@
 import { Gift, Plus, Trash2, Trophy } from "lucide-react";
-import { rules, available, type Format, type Rule } from "./format";
+import { Settings } from "./Settings";
+import {
+  rules,
+  available,
+  problem,
+  sameCardFormat,
+  type Format,
+  type Rule,
+} from "./format";
 import {
   awards,
   newPlan,
@@ -29,17 +37,20 @@ type EditProps = {
   format: Format;
   plan?: Plan;
   number: number;
-  save: (rule: Rule, plan?: Plan) => void;
+  save: (format: Format, plan?: Plan) => void;
   cancel?: () => void;
 };
 export function RoundEditor({
-  format,
+  format: previous,
   plan: initial,
   number,
   save,
   cancel,
 }: EditProps) {
-  const options = available(format).filter((r) => r !== "full");
+  const [format, setFormat] = useState(previous);
+  const invalid = problem(format);
+  const allowed = invalid ? available(previous) : available(format);
+  const options = allowed.filter((r) => r !== "full");
   const [kind, choose] = useState<Kind>(
     !initial || initial.items.length === 1
       ? "single"
@@ -54,7 +65,7 @@ export function RoundEditor({
     if (!initial || initial.items.length !== 1) return initial ?? newPlan();
     return { ...newPlan(), items: [{ ...initial.items[0], rule: "full" }] };
   });
-  const simple = kind === "single";
+  const simple = kind === "single" || !options.length;
   const items = plan.items;
   const extra = (rule: Rule, stage = 1): Prize => ({ rule, name: "", stage });
   function pick(k: Kind) {
@@ -106,14 +117,30 @@ export function RoundEditor({
       name: p.name.trim() || rules[simple ? single : p.rule],
     })),
   };
-  const error = planError(configured, format);
+  const error = invalid || planError(configured, format);
   return (
     <article className="gifts editGifts">
       <div className="row">
         <h3>Configurar jogada {number}</h3>
         {cancel && <button onClick={cancel}>Cancelar</button>}
       </div>
-      <p>As marcas são mantidas até o fim da jogada.</p>
+      <Settings
+        value={format}
+        change={(next) => {
+          setFormat(next);
+          if (!problem(next) && !available(next).includes(single))
+            setSingle(next.rule);
+        }}
+      />
+      {!invalid &&
+        !sameCardFormat(previous, format) &&
+        (number > 1 || cancel) && (
+          <p>
+            Ao iniciar, as cartelas serão substituídas para seguir o novo
+            formato.
+          </p>
+        )}
+      <h3>Regras da jogada</h3>
       {options.length > 0 && (
         <div className="kindGrid">
           {(Object.keys(kinds) as Kind[]).map((k) => (
@@ -136,7 +163,7 @@ export function RoundEditor({
             value={single}
             onChange={(e) => setSingle(e.target.value as Rule)}
           >
-            {available(format).map((r) => (
+            {allowed.map((r) => (
               <option key={r} value={r}>
                 {rules[r]}
               </option>
@@ -198,6 +225,11 @@ export function RoundEditor({
               value={item.rule}
               onChange={(e) => edit(i, { rule: e.target.value as Rule })}
             >
+              {!allowed.includes(item.rule) && (
+                <option disabled value={item.rule}>
+                  Escolha outro objetivo
+                </option>
+              )}
               {options.map((r) => (
                 <option key={r} value={r}>
                   {rules[r]}
@@ -286,12 +318,12 @@ export function RoundEditor({
           </section>
         </>
       )}
-      {error && <p className="bad">{error}</p>}
+      {error && !invalid && <p className="bad">{error}</p>}
       <Button
         disabled={!!error}
         onClick={() =>
           save(
-            simple ? single : "full",
+            { ...format, rule: simple ? single : "full" },
             simple && !items[0].name.trim() ? undefined : configured,
           )
         }

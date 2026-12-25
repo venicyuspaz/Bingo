@@ -1,8 +1,10 @@
 # Bingo
 
-## Formato do grupo
+## Grupo e formato da jogada
 
-Em **Criar grupo**, escolha 60 bolas (4 × 5 como sugestão amadora), 75 bolas (5 × 5, com ou sem centro livre), 80 bolas (4 × 4), 90 bolas (3 × 9, cinco números por linha) ou **Personalizar**. O protótipo permite de 1 a 999 bolas, 1 a 100 números por cartela e 1 a 10 colunas. Ajuste as faixas de numeração. Cada grupo pode ter várias jogadas e o administrador escolhe as regras de cada uma no painel.
+Em **Criar grupo**, informe o nome do administrador e, se quiser, o nome do grupo. O convite e as aprovações continuam valendo nas próximas jogadas.
+
+Em **Configurar jogada**, escolha 60 bolas (4 × 5 como sugestão amadora), 75 bolas (5 × 5, com ou sem centro livre), 80 bolas (4 × 4), 90 bolas (3 × 9, cinco números por linha) ou **Personalizar**. O protótipo permite de 1 a 999 bolas, 1 a 100 números por cartela e 1 a 10 colunas. Ajuste as faixas de numeração. Mudar a gaiola ou o formato substitui as cartelas por exemplos compatíveis ao iniciar a jogada. Com o mesmo formato, as cartelas são mantidas e as marcações são zeradas. Cada grupo pode ter várias jogadas e o administrador escolhe as regras de cada uma no painel.
 
 ## Jogadas e brindes
 
@@ -40,7 +42,7 @@ Para testar os perfis, abra o convite em outra aba do mesmo navegador. Cadastre 
 
 Use Node 24, npm ci e npm run dev. Rode npm test para as regras, npm run build para validar TypeScript e gerar dist e npm run mobile para testar a compilação com Chrome e Playwright. Para publicar, atualize docs com o conteúdo de dist e envie a main ao GitHub Pages.
 
-- src/format.ts define os modelos, faixas, objetivos e parâmetros do convite.
+- src/format.ts define os modelos, faixas, objetivos e compatibilidade das cartelas.
 - src/game.ts valida cartelas e calcula o progresso.
 - src/main.tsx gerencia grupos, jogo e persistência.
 - src/CardEditor.tsx permite conferir a foto e cadastrar os números.

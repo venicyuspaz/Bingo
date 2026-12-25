@@ -9,7 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "./ui/button";
-import { rules, ballLabel, grid, shape, type Rule } from "./format";
+import { rules, ballLabel, grid, shape, type Format } from "./format";
 import { formatOf, review, type Round, type Player, type Claim } from "./round";
 import "./organizer.css";
 import { summarize, type Report, dateLabel, rule } from "./report";
@@ -30,7 +30,7 @@ type Props = {
   round: Round;
   me: Player;
   update: (r: Round) => void;
-  reset: (mode: Rule, plan?: Plan) => void;
+  reset: (mode: Format, plan?: Plan) => void;
 };
 export function Organizer({
   groupName,

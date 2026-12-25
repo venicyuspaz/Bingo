@@ -47,7 +47,7 @@ export function switchPlayer(game: Game, name: string): Game {
   };
 }
 
-export function createGroup(name: string, format = classic, groupName = "") {
+export function createGroup(name: string, groupName = "") {
   let code = "";
   do {
     code = crypto.randomUUID().slice(0, 6).toUpperCase();
@@ -59,10 +59,9 @@ export function createGroup(name: string, format = classic, groupName = "") {
       name: "",
       owner: name,
       groupName: groupName.trim().replace(/\s+/g, " ").normalize() || undefined,
-      card: example(format),
+      card: example(classic),
       round: {
-        ...start(false, format.rule === "full"),
-        format,
+        ...start(false),
         preparing: true,
       },
     },
