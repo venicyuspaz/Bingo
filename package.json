@@ -6,7 +6,9 @@
     "test": "node --test tests/game.mjs",
     "build": "tsc --noEmit && vite build",
     "dev": "vite",
-    "mobile": "node tests/mobile.mjs"
+    "mobile": "node tests/mobile.mjs",
+    "e2e": "node tests/flows.mjs && node tests/mobile.mjs",
+    "check": "npm test && npm run build && npm run e2e"
   },
   "keywords": [],
   "author": "",

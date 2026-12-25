@@ -4,14 +4,17 @@ import { preview } from "vite";
 const server = process.env.BINGO_URL
   ? null
   : await preview({ preview: { host: "127.0.0.1", port: 4198 } });
-const browser = await chromium.launch({ channel: "chrome" });
+const channel = process.env.BINGO_BROWSER || "chrome";
+const browser = await chromium.launch({ channel });
 try {
   const context = await browser.newContext({
     viewport: { width: 375, height: 812 },
     hasTouch: true,
   });
+  const errors = [];
+  context.on("page", (tab) => tab.on("pageerror", (e) => errors.push(e.message)));
   const page = await context.newPage();
-  await page.goto(process.env.BINGO_URL || "http://127.0.0.1:4198/");
+  await page.goto(process.env.BINGO_URL || server.resolvedUrls.local[0]);
   page.setDefaultTimeout(20000);
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
@@ -296,7 +299,8 @@ try {
     assert.equal(await cells.first().getAttribute("aria-pressed"), "true");
     assert.equal(await cells.last().getAttribute("aria-pressed"), "false");
   }
-  console.log("Mobile OK");
+  assert.deepEqual(errors, []);
+  console.log("Mobile OK", channel);
 } finally {
   await browser.close();
   server?.httpServer.close();

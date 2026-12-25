@@ -40,7 +40,18 @@ Para testar os perfis, abra o convite em outra aba do mesmo navegador. Cada joga
 
 ## Desenvolvimento
 
-Use Node 24, npm ci e npm run dev. Rode npm test para as regras, npm run build para validar TypeScript e gerar dist e npm run mobile para testar a compilação com Chrome e Playwright. Para publicar, atualize docs com o conteúdo de dist e envie a main ao GitHub Pages.
+Use Node 24, npm ci e npm run dev. Para publicar, atualize docs com o conteúdo de dist e envie a main ao GitHub Pages.
+
+### Testes
+
+Rode `npm run check` para executar testes de regras, validação TypeScript, compilação e E2E com Playwright. É necessário ter o Chrome instalado. Para usar o Edge instalado, defina a variável de ambiente `BINGO_BROWSER` como `msedge`.
+
+- `npm test` verifica geração, cartelas válidas, padrões, ordem de brindes, repetição, conferência e resultados.
+- `npm run e2e` usa a compilação de dist. Para testar uma versão publicada, defina `BINGO_URL` com a URL da página. Os contextos de teste são temporários e independentes do perfil pessoal.
+- `tests/flows.mjs` exercita pedidos concorrentes, prévia de encerramento, correção de marcações, entradas inválidas, vitórias nos quatro modelos, largura de tela e navegação pelo teclado.
+- `tests/mobile.mjs` exercita entrada e aprovação, compartilhamento do celular, uso offline, prêmios, histórico e download.
+
+Os testes usam abas no mesmo contexto para simular participantes e outro contexto para verificar o isolamento dos dados. A emulação de tela e toque não cobre aparelhos físicos nem a sincronização entre aparelhos.
 
 - src/format.ts define os modelos, faixas, objetivos e compatibilidade das cartelas.
 - src/game.ts valida cartelas e calcula o progresso.

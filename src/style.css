@@ -146,6 +146,7 @@ article {
   padding: 16px 13px;
 }
 h3 {
+  overflow-wrap: anywhere;
   font-size: 16px;
   font-weight: 850;
   letter-spacing: -0.45px;
@@ -218,6 +219,14 @@ aside {
   right: 5%;
   top: 5%;
   stroke-width: 3;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 .board span {
   background: #ffdf83;

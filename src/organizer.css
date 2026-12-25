@@ -128,6 +128,8 @@ summary {
   text-align: left;
 }
 .person span {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 600;
   color: #5c6482;
   font-size: 12px;

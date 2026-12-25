@@ -89,6 +89,12 @@ function App() {
     .map((p) => ({ ...p, ...prizeProgress(round, me, p.rule) }))
     .filter((p) => !p.reason);
   const done = !!round.plan && !active.length;
+  useEffect(() => {
+    if (round.closed || round.preparing || (panel === "prize" && done))
+      setPanel((current) =>
+        current === "prize" || current === "reset" ? null : current,
+      );
+  }, [round.closed, round.preparing, done, panel]);
   const waiting = !!round.plan && !done && !open.length;
   const blocked =
     mine?.status === "Em análise" ||

@@ -44,20 +44,25 @@ export function Organizer({
 }: Props) {
   const [archive, showArchive] = useState(false);
   const [past, openPast] = useState<Report | null>(null);
-  const [preview, showPreview] = useState<Report | null>(null);
+  const [preview, showPreview] = useState(false);
   const { draws, claims, players, full } = round;
   const f = formatOf(round);
   const { headers: letters, center } = shape(f);
   const label = (n: number) => ballLabel(n, f);
   const [ball, setBall] = useState("");
-  const [selected, select] = useState<Player | Claim | null>(null);
+  // Claims are appended in order. Storage updates replace object references.
+  const [selection, select] = useState<number | string | null>(null);
+  const selected =
+    typeof selection === "number"
+      ? claims[selection]
+      : [me, ...players].find((p) => p.name === selection);
   const [setup, configure] = useState(false);
 
   const active = openPrizes(round);
   const prizeName = (c: Claim) =>
     c.prize === undefined ? undefined : round.plan?.items[c.prize]?.name;
   const last = draws.at(-1);
-  const n = Number(ball);
+  const n = /^\d+$/.test(ball) ? Number(ball) : 0;
   const duplicate = draws.includes(n);
   const pending = claims.filter((c) => c.status === "Em análise");
   const winners = claims.filter((c) => c.status === "Confirmado");
@@ -104,29 +109,38 @@ export function Organizer({
         ))}
       </article>
     );
-  if (preview)
+  if (preview) {
+    const summary = summarize(round, me, reports.length + 1, groupName);
     return (
       <>
-        <ReportView report={preview} preview />
+        <ReportView report={summary} preview />
         <p>
           Ao encerrar, as marcações e os sorteios desta rodada serão bloqueados.
         </p>
+        {!!pending.length && (
+          <p className="bad" role="alert">
+            Chegou um pedido de bingo. Volte para conferir antes de encerrar.
+          </p>
+        )}
         <Button
           className="finish"
+          disabled={!!pending.length}
           onClick={() => {
-            finish({ ...preview, date: new Date().toISOString() });
-            showPreview(null);
+            if (pending.length) return;
+            finish(summary);
+            showPreview(false);
             setBall("");
             window.scrollTo(0, 0);
           }}
         >
           Encerrar e salvar relatório
         </Button>
-        <button className="newRound" onClick={() => showPreview(null)}>
+        <button className="newRound" onClick={() => showPreview(false)}>
           Continuar jogando
         </button>
       </>
     );
+  }
   function decide(c: Claim, status: Claim["status"]) {
     const rule =
       c.prize === undefined ? undefined : round.plan?.items[c.prize]?.rule;
@@ -152,7 +166,7 @@ export function Organizer({
     select(null);
   }
   if (selected) {
-    const request = "at" in selected ? selected : null;
+    const request = typeof selection === "number" ? claims[selection] : null;
     const target =
       request?.prize === undefined
         ? undefined
@@ -174,7 +188,11 @@ export function Organizer({
       ...f,
       rule: objective,
     });
-    const valid = matches && !line?.reason && !line?.left;
+    const valid =
+      matches &&
+      !line?.reason &&
+      !line?.left &&
+      (request?.status !== "Em análise" || eligible);
     return (
       <article className="audit">
         <div className="row">
@@ -364,8 +382,7 @@ export function Organizer({
                 inputMode="numeric"
                 placeholder={"Número de 1 a " + f.balls}
                 value={ball}
-                maxLength={String(f.balls).length}
-                onChange={(e) => setBall(e.target.value.replace(/\D/g, ""))}
+                onChange={(e) => setBall(e.target.value)}
               />
               <Button disabled={setup || duplicate || n < 1 || n > f.balls}>
                 <Plus />
@@ -411,7 +428,11 @@ export function Organizer({
             </h3>
             {pending.length === 0 && <p>Nenhum pedido pendente.</p>}
             {pending.map((c) => (
-              <button key={c.name} className="person" onClick={() => select(c)}>
+              <button
+                key={c.name}
+                className="person"
+                onClick={() => select(claims.indexOf(c))}
+              >
                 <b>{c.name}</b>
                 <span className="claimName">
                   {prizeName(c) ?? "Pedido"} · {c.at} bolas
@@ -427,15 +448,15 @@ export function Organizer({
               Jogadores · {results.length}
             </h3>
             <p>
-              {round.plan
-                ? "Progresso para a cartela cheia."
+              {round.plan && round.plan.items.length > 1
+                ? "Progresso para o objetivo principal."
                 : "Progresso pelo sorteio, mesmo sem marcação."}
             </p>
             {results.map(({ player, left, hits }) => (
               <button
                 className="person"
                 key={player.name}
-                onClick={() => select(player)}
+                onClick={() => select(player.name)}
               >
                 <b>{player.name}</b>
                 <span>
@@ -464,7 +485,11 @@ export function Organizer({
               {claims
                 .filter((c) => c.status !== "Em análise")
                 .map((c, i) => (
-                  <button key={i} className="person" onClick={() => select(c)}>
+                  <button
+                    key={i}
+                    className="person"
+                    onClick={() => select(claims.indexOf(c))}
+                  >
                     <b>{c.name}</b>
                     <span className="claimName">
                       {prizeName(c)} {c.at} bolas
@@ -485,9 +510,7 @@ export function Organizer({
                 className="finish"
                 disabled={!!pending.length}
                 onClick={() => {
-                  showPreview(
-                    summarize(round, me, reports.length + 1, groupName),
-                  );
+                  showPreview(true);
                   window.scrollTo(0, 0);
                 }}
               >
