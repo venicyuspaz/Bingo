@@ -25,7 +25,6 @@
 }
 .landing a,
 .landing nav,
-.landingEyebrow,
 .landingActions,
 .sampleTip,
 .landingSteps > div > div {
@@ -64,11 +63,6 @@
   align-items: center;
   gap: 2%;
   padding: 64px 0 86px;
-}
-.landingEyebrow {
-  color: #5140cf;
-  font-size: 14px;
-  font-weight: 800;
 }
 .landing h1 {
   display: block;
@@ -376,7 +370,6 @@
     text-align: center;
     margin: auto;
   }
-  .landingEyebrow,
   .landingActions {
     justify-content: center;
   }

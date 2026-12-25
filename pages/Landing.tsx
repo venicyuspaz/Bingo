@@ -9,7 +9,6 @@ import {
   Ticket,
   Trophy,
   UsersRound,
-  Wifi,
 } from "lucide-react";
 import { demo, progress, toggle } from "../src/game";
 import "./landing.css";
@@ -42,7 +41,7 @@ const steps = [
 const questions = [
   [
     "Preciso instalar alguma coisa?",
-    "Não. Abra o convite no navegador usando o 5G ou Wi-Fi. O PC que hospeda o jogo precisa estar ligado durante a partida.",
+    "Não. Abra o convite no navegador. O PC que hospeda o jogo precisa estar ligado durante a partida.",
   ],
   [
     "Posso jogar com meus filhos no mesmo celular?",
@@ -146,10 +145,6 @@ export function Landing() {
       <main>
         <section className="landingHero">
           <div>
-            <div className="landingEyebrow">
-              <Wifi size={17} />
-              Jogue pelo 5G ou Wi-Fi
-            </div>
             <h1>
               Bingo na mesa.
               <br />
