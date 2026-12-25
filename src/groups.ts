@@ -1,5 +1,6 @@
 import { classic, example } from "./format";
 import { demo } from "./game";
+import { deal } from "./cards";
 import { start, type Round, type Player } from "./round";
 export type Game = Player & {
   reports?: import("./report").Report[];
@@ -40,9 +41,14 @@ export function switchPlayer(game: Game, name: string): Game {
   return {
     ...game,
     name: player?.name ?? name,
-    card: player?.card ?? example(round.format ?? classic),
+    card:
+      player?.card ??
+      deal(
+        round.format ?? classic,
+        new Set(others.map((p) => p.card.join(","))),
+      ),
     marks: player?.marks ?? [],
-    example: player?.example ?? true,
+    example: player?.example ?? false,
     round: { ...round, players: others },
   };
 }

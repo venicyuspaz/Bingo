@@ -47,6 +47,7 @@ export function RoundEditor({
   save,
   cancel,
 }: EditProps) {
+  const [distributionError, setDistributionError] = useState("");
   const [format, setFormat] = useState(previous);
   const invalid = problem(format);
   const allowed = invalid ? available(previous) : available(format);
@@ -127,6 +128,7 @@ export function RoundEditor({
       <Settings
         value={format}
         change={(next) => {
+          setDistributionError("");
           setFormat(next);
           if (!problem(next) && !available(next).includes(single))
             setSingle(next.rule);
@@ -318,15 +320,24 @@ export function RoundEditor({
           </section>
         </>
       )}
+      {distributionError && (
+        <p className="bad" role="alert">
+          {distributionError}
+        </p>
+      )}
       {error && !invalid && <p className="bad">{error}</p>}
       <Button
         disabled={!!error}
-        onClick={() =>
-          save(
-            { ...format, rule: simple ? single : "full" },
-            simple && !items[0].name.trim() ? undefined : configured,
-          )
-        }
+        onClick={() => {
+          try {
+            save(
+              { ...format, rule: simple ? single : "full" },
+              simple && !items[0].name.trim() ? undefined : configured,
+            );
+          } catch (e) {
+            setDistributionError((e as Error).message);
+          }
+        }}
       >
         Iniciar jogada
       </Button>

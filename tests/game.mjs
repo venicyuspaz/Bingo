@@ -2,6 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { demo, valid, progress, toggle } from "../src/game.ts";
 import { prizeProgress } from "../src/prizes.ts";
+import { deal } from "../src/cards.ts";
+test("cartelas individuais válidas, sem repetição e sem atribuição se o formato esgotar", () => {
+  for (const f of Object.values(presets)) {
+    const issued = new Set();
+    for (let i = 0; i < 100; i++) assert.ok(valid(deal(f, issued), f));
+    assert.equal(issued.size, 100);
+  }
+  const tiny = { ...presets.custom, balls: 1, count: 1, cols: 1 };
+  const issued = new Set();
+  assert.deepEqual(deal(tiny, issued), [1]);
+  assert.throws(() => deal(tiny, issued), /cartelas diferentes/);
+});
 test("prêmios de linha por pessoa, célula e rodada", () => {
   const p = { name: "Ana", card: demo, marks: demo.slice(0, 5) };
   const round = {

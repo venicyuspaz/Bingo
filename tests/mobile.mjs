@@ -174,15 +174,15 @@ try {
       .filter({ hasText: "Nina" })
       .waitFor();
   }
-  await draw(["1", "2"]);
-  await ball.fill("2");
+  const numbers = await player.locator(".board button").allTextContents();
+  assert.equal(new Set(numbers).size, 4);
+  await draw(numbers.slice(0, 2));
+  await ball.fill(numbers[1]);
   await page.getByText("Essa bola já saiu.").waitFor();
-  await play("1");
-  await play("2");
+  for (const n of numbers.slice(0, 2)) await play(n);
   await win("Caneca");
-  await draw(["3", "4"]);
-  await play("3");
-  await play("4");
+  await draw(numbers.slice(2));
+  for (const n of numbers.slice(2)) await play(n);
   await win("Cesta");
   await click("Finalizar rodada");
   await click("Encerrar e salvar relatório");
@@ -212,8 +212,8 @@ try {
   await click("Simultânea");
   await click("Iniciar jogada");
   await player.getByText("Um prêmio de linha por jogador").waitFor();
-  await draw(["1", "2", "3", "4"]);
-  for (const n of ["1", "2", "3", "4"]) await play(n);
+  await draw(numbers);
+  for (const n of numbers) await play(n);
   await win("Caneca");
   await player.getByText("Limite atingido").waitFor();
   await win("Mochila");
@@ -232,8 +232,8 @@ try {
   await repeat.click();
   await click("Iniciar jogada");
   await player.getByText("Jogada 3 · Etapa 1").waitFor();
-  await draw(["1", "2", "3", "4"]);
-  for (const n of ["1", "2", "3", "4"]) await play(n);
+  await draw(numbers);
+  for (const n of numbers) await play(n);
   await win("Caneca");
   await play("Gritar bingo!");
   assert.equal(await player.locator(".prizePick").count(), 1);
@@ -258,9 +258,44 @@ try {
   await click("Iniciar jogada");
   await player.getByText("0 de 15 marcados").waitFor();
   await page.getByText("Jogadores · 1").waitFor();
+  await testFamily();
   await click("Histórico de relatórios (3)");
   await page.locator(".archiveItem").last().click();
   await page.getByText("Cesta", { exact: true }).waitFor();
+  async function testFamily() {
+    const cells = player.locator(".board button");
+    const nina = await cells.allTextContents();
+    await cells.first().click();
+    async function askFor(name) {
+      await play("Adicionar jogador");
+      await player.getByLabel("Nome do novo jogador").fill(name);
+      await play("Pedir aprovação");
+      await page.getByText("Mesmo celular de Nina").waitFor();
+    }
+    await askFor("Beto");
+    await click("Recusar");
+    await player.getByText("Beto · Entrada recusada").waitFor();
+    await play("Dispensar");
+    await askFor("Leo");
+    assert.equal(
+      await player.getByRole("button", { name: "Cartela de Leo" }).count(),
+      0,
+    );
+    await click("Aprovar");
+    await page.getByText("Jogadores · 2").waitFor();
+    await page.locator(".sharedBadge").getByText(/Nina/).waitFor();
+    await play("Cartela de Leo");
+    await player.getByText("0 de 15 marcados").waitFor();
+    assert.notDeepEqual(await cells.allTextContents(), nina);
+    await cells.last().click();
+    await player.reload();
+    await player.getByText("Jogador · Leo").waitFor();
+    await player.getByText("1 de 15 marcados").waitFor();
+    await play("Cartela de Nina");
+    assert.deepEqual(await cells.allTextContents(), nina);
+    assert.equal(await cells.first().getAttribute("aria-pressed"), "true");
+    assert.equal(await cells.last().getAttribute("aria-pressed"), "false");
+  }
   console.log("Mobile OK");
 } finally {
   await browser.close();

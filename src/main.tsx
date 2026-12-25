@@ -1,4 +1,5 @@
-import { Requests, Lobby } from "./AdmissionPanel";
+import { deal } from "./cards";
+import { Requests, Lobby, SharedPhone } from "./AdmissionPanel";
 import { lookup, approved, saveTicket, type Admission } from "./admission";
 import { Home } from "./Home";
 import { switchPlayer } from "./groups";
@@ -12,7 +13,6 @@ import {
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef } from "react";
 import {
-  Camera,
   Users,
   Star,
   Undo2,
@@ -23,7 +23,7 @@ import {
   Check,
 } from "lucide-react";
 import { Button } from "./ui/button";
-import { CardEditor } from "./CardEditor";
+
 import { Organizer } from "./Organizer";
 import { PrizeBoard } from "./PrizePanel";
 import { openPrizes, prizeProgress } from "./prizes";
@@ -35,7 +35,7 @@ import "./style.css";
 
 import { GroupPanel } from "./GroupPanel";
 import { read, codePattern, type Game } from "./groups";
-type Panel = "create" | "join" | "info" | "card" | "reset" | "prize" | null;
+type Panel = "create" | "join" | "info" | "reset" | "prize" | null;
 function invitation() {
   const id = location.hash.slice(1).split(/[~&]/)[0].toUpperCase();
   return codePattern.test(id) ? id : "";
@@ -79,7 +79,7 @@ function App() {
     return () => window.removeEventListener("hashchange", follow);
   }, []);
   const dialog = useRef<HTMLDialogElement>(null);
-  const { card, marks, example, round } = game;
+  const { card, marks, round } = game;
   const f = formatOf(round);
   const { headers: letters, center } = shape(f);
   const me = { name: game.name, card, marks };
@@ -90,9 +90,6 @@ function App() {
     .filter((p) => !p.reason);
   const done = !!round.plan && !active.length;
   const waiting = !!round.plan && !done && !open.length;
-  const locked =
-    (!!round.draws.length && (!!code || !round.players.length)) ||
-    round.claims.some((c) => c.name === me.name);
   const blocked =
     mine?.status === "Em análise" ||
     done ||
@@ -135,7 +132,7 @@ function App() {
     if (!created && !approved(accepted)) return;
     setTicket(null);
     const fresh = !localStorage.getItem("bingo:" + id);
-    localStorage.setItem("bingo:" + id, JSON.stringify(next));
+    if (created) localStorage.setItem("bingo:" + id, JSON.stringify(next));
     history.replaceState(
       {
         bingo: {
@@ -235,6 +232,16 @@ function App() {
               <span>Grupo {code}</span>
             )}
           </div>
+          {!host && (
+            <SharedPhone
+              key={code}
+              code={code}
+              current={game.name}
+              select={(t) =>
+                enter(code, switchPlayer(read(code), t.name), false, t)
+              }
+            />
+          )}
           {host ? (
             <>
               <Requests key={"entry" + code} code={code} save={setGame} />
@@ -255,10 +262,16 @@ function App() {
                 }
                 reset={(format, plan) => {
                   const changed = !sameCardFormat(f, format);
+                  const issued = new Set<string>();
                   const resetCard = <T extends Player>(player: T) => ({
                     ...player,
-                    ...(changed
-                      ? { card: sampleCard(format), example: true }
+                    ...(changed || round.preparing
+                      ? {
+                          card: player.name
+                            ? deal(format, issued)
+                            : sampleCard(format),
+                          example: !player.name,
+                        }
                       : {}),
                     marks: [],
                   });
@@ -325,14 +338,7 @@ function App() {
               />
               <article>
                 <div className="row">
-                  <h3>{example ? "Cartela de exemplo" : "Minha cartela"}</h3>
-                  {locked ? (
-                    <small>Cartela fixada</small>
-                  ) : (
-                    <button onClick={() => setPanel("card")}>
-                      <Camera size={18} /> {example ? "Usar foto" : "Trocar"}
-                    </button>
-                  )}
+                  <h3>Cartela de {game.name}</h3>
                 </div>
                 <div className="play">
                   <aside>
@@ -455,15 +461,6 @@ function App() {
               );
             })}
           </>
-        )}
-        {panel === "card" && (
-          <CardEditor
-            format={f}
-            save={(card) => {
-              setGame({ ...game, card, marks: [], example: false });
-              setPanel(null);
-            }}
-          />
         )}
         {panel === "reset" && (
           <>

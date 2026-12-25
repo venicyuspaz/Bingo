@@ -48,3 +48,78 @@
   font-weight: 800 !important;
   color: #4e39bd;
 }
+.phonePlayers,
+.sharedBadge {
+  margin: 10px 0;
+  background: white;
+  border-radius: 18px;
+  padding: 6px 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.phonePlayers b,
+.phoneCards,
+.sharedBadge,
+.phoneStatus {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.phonePlayers .row,
+.phoneCards,
+.phoneStatus {
+  flex-wrap: wrap;
+}
+.phonePlayers button {
+  min-height: 42px;
+  gap: 5px;
+}
+.phonePlayers .row button,
+.phoneStatus button {
+  color: #5140cf;
+}
+.phoneCards {
+  padding-bottom: 6px;
+}
+.phoneCards button {
+  padding: 7px 13px;
+  border-radius: 14px;
+  background: #eeebff;
+  color: #47399f;
+  max-width: 100%;
+}
+.phoneCards [aria-pressed="true"] {
+  background: #5140cf;
+  color: white;
+}
+.phonePlayers form {
+  padding: 8px 0;
+}
+.phonePlayers input {
+  padding: 12px;
+  width: 100%;
+  font-size: 16px;
+  background: #f3f4fc;
+  border-radius: 12px;
+  margin: 5px 0;
+}
+.phonePlayers form button {
+  margin-top: 10px;
+}
+.phoneStatus {
+  justify-content: space-between;
+}
+.entry small,
+.sharedBadge {
+  color: #5140a3;
+  font-size: 12px;
+}
+.entry small {
+  display: block;
+}
+.sharedBadge {
+  padding: 12px;
+}
+.sharedBadge svg {
+  flex-shrink: 0;
+}

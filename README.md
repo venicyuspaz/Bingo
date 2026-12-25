@@ -4,7 +4,7 @@
 
 Em **Criar grupo**, informe o nome do administrador e, se quiser, o nome do grupo. O convite e as aprovações continuam valendo nas próximas jogadas.
 
-Em **Configurar jogada**, escolha 60 bolas (4 × 5 como sugestão amadora), 75 bolas (5 × 5, com ou sem centro livre), 80 bolas (4 × 4), 90 bolas (3 × 9, cinco números por linha) ou **Personalizar**. O protótipo permite de 1 a 999 bolas, 1 a 100 números por cartela e 1 a 10 colunas. Ajuste as faixas de numeração. Mudar a gaiola ou o formato substitui as cartelas por exemplos compatíveis ao iniciar a jogada. Com o mesmo formato, as cartelas são mantidas e as marcações são zeradas. Cada grupo pode ter várias jogadas e o administrador escolhe as regras de cada uma no painel.
+Em **Configurar jogada**, escolha 60 bolas (4 × 5 como sugestão amadora), 75 bolas (5 × 5, com ou sem centro livre), 80 bolas (4 × 4), 90 bolas (3 × 9, cinco números por linha) ou **Personalizar**. O protótipo permite de 1 a 999 bolas, 1 a 100 números por cartela e 1 a 10 colunas. Ajuste as faixas de numeração. Mudar a gaiola ou o formato substitui as cartelas por cartelas sorteadas compatíveis ao iniciar a jogada. Com o mesmo formato, as cartelas são mantidas e as marcações são zeradas. Cada grupo pode ter várias jogadas e o administrador escolhe as regras de cada uma no painel.
 
 ## Jogadas e brindes
 
@@ -34,7 +34,7 @@ No painel do organizador, resolva os pedidos e toque em **Finalizar rodada**. Re
 
 O início mostra apenas **Entrar como jogador** e **Criar grupo**. Quem entra com nome e código recebe uma cartela após aprovação. Quem cria o grupo recebe o convite e abre o painel administrativo. Para retomar um grupo salvo neste navegador, abra **Criar grupo** e expanda **Retomar grupo criado neste navegador**.
 
-Para testar os perfis, abra o convite em outra aba do mesmo navegador. Cadastre a cartela antes do primeiro sorteio. O jogador pode usar a foto como referência para digitar os números. O pedido de bingo registra a cartela, as marcações e a posição no sorteio. Confira o pedido na aba do administrador. Os dados ficam locais, sem autenticação de servidor ou sincronização entre aparelhos.
+Para testar os perfis, abra o convite em outra aba do mesmo navegador. Cada jogador recebe uma cartela sorteada. Em **Neste celular**, use **Adicionar jogador** e informe um nome diferente. O administrador vê com quem a pessoa compartilha o celular e decide cada pedido. Depois da aprovação, toque nos nomes para trocar de cartela. Cada pessoa mantém marcações, pedidos de vitória e resultados próprios. O identificador é aleatório por grupo e perfil de navegador. Não identifica o aparelho físico. O pedido de bingo registra a cartela, as marcações e a posição no sorteio. Confira o pedido na aba do administrador. Os dados ficam locais, sem autenticação de servidor ou sincronização entre aparelhos.
 
 [Experimentar no celular](https://venicyuspaz.github.io/Bingo/) · [Briefing](PROMPT.md)
 
@@ -45,7 +45,7 @@ Use Node 24, npm ci e npm run dev. Rode npm test para as regras, npm run build p
 - src/format.ts define os modelos, faixas, objetivos e compatibilidade das cartelas.
 - src/game.ts valida cartelas e calcula o progresso.
 - src/main.tsx gerencia grupos, jogo e persistência.
-- src/CardEditor.tsx permite conferir a foto e cadastrar os números.
+- src/cards.ts distribui cartelas diferentes na mesma jogada.
 - src/ui/button.tsx adapta o [Button do shadcn/ui](https://ui.shadcn.com/docs/components/button).
 - public reúne ícones, manifesto e service worker.
 
