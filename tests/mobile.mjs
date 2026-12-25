@@ -20,6 +20,41 @@ try {
   await page.getByText("Bingo!", { exact: true }).waitFor();
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
   await click("Desfazer marca");
+  await click("62");
+  await click("Gritar bingo!");
+  await click("Organizador");
+  const ball = page.getByLabel("Bola sorteada");
+  await ball.fill("62");
+  assert.ok(await page.getByText("Essa bola já saiu.").isVisible());
+  await ball.fill("65");
+  await click("Registrar");
+  const check = (name) =>
+    page
+      .locator(".person")
+      .filter({ hasText: name })
+      .filter({ hasText: "Conferir" })
+      .click();
+  await check("Carlos");
+  await page.getByText("Não saíram: O65").waitFor();
+  assert.ok(
+    await page.getByRole("button", { name: "Confirmar vitória" }).isDisabled(),
+  );
+  await click("Recusar pedido");
+  for (const name of ["Maria", "Você"]) {
+    await check(name);
+    await click("Confirmar vitória");
+  }
+  assert.equal(await page.getByText("Confirmado", { exact: true }).count(), 2);
+  await page.setViewportSize({ width: 320, height: 740 });
+  assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+  await click("Nova rodada");
+  await page.getByLabel("Regra de vitória").selectOption("full");
+  await click("Iniciar do zero");
+  await ball.fill("3");
+  await click("Registrar");
+  await click("Desfazer");
+  await click("Jogador");
+  await page.getByText("Faltam 24 números").waitFor();
   await click("Criar ou entrar");
   await click("Criar novo grupo");
   assert.match(page.url(), /#[A-Z0-9]{6}$/);

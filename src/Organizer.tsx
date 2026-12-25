@@ -1,0 +1,313 @@
+import { useState } from "react";
+import {
+  Check,
+  ChevronRight,
+  Undo2,
+  Plus,
+  Trophy,
+  ClipboardCheck,
+  X,
+} from "lucide-react";
+import { Button } from "./ui/button";
+import { letters } from "./game";
+import { label, review, type Round, type Player, type Claim } from "./round";
+import "./organizer.css";
+
+type Props = {
+  round: Round;
+  me: Player;
+  update: (r: Round) => void;
+  reset: (sample: boolean, full: boolean) => void;
+  demo: boolean;
+};
+export function Organizer({ round, me, update, reset, demo }: Props) {
+  const { draws, claims, players, full } = round;
+  const [ball, setBall] = useState("");
+  const [selected, select] = useState<Player | Claim | null>(null);
+  const [setup, configure] = useState(false);
+  const [mode, setMode] = useState(full);
+  const last = draws.at(-1);
+  const n = Number(ball);
+  const duplicate = draws.includes(n);
+  const pending = claims.filter((c) => c.status === "Em análise");
+  const winners = claims.filter((c) => c.status === "Confirmado");
+  const results = [me, ...players]
+    .map((player) => ({ player, ...review(player, draws, full) }))
+    .sort((a, b) => a.left - b.left);
+  const canUndo = last && claims.every((c) => c.at < draws.length);
+  function decide(c: Claim, status: Claim["status"]) {
+    update({
+      ...round,
+      claims: claims.map((item) => (item === c ? { ...item, status } : item)),
+    });
+    select(null);
+  }
+  if (selected) {
+    const request = "at" in selected ? selected : null;
+    const snapshot = draws.slice(0, request?.at ?? draws.length);
+    const { valid, wrong, correct, missed, left } = review(
+      selected,
+      snapshot,
+      full,
+    );
+    return (
+      <article className="audit">
+        <div className="row">
+          <h3>Conferência · {selected.name}</h3>
+          <button onClick={() => select(null)}>
+            <X size={16} />
+            Voltar
+          </button>
+        </div>
+        <p>
+          {full ? "Cartela cheia" : "Linha, coluna ou diagonal"} ·{" "}
+          {snapshot.length} bolas {request ? "no pedido" : "até agora"}
+        </p>
+        <h2 className={valid ? "ok" : "bad"}>
+          {valid ? "Bingo válido" : "Bingo inválido"}
+        </h2>
+        <div>
+          {correct.length} marcas corretas ·{" "}
+          {left === 0
+            ? "Objetivo atingido no sorteio"
+            : "Faltam " + left + " no sorteio"}
+        </div>
+        {wrong.length > 0 && (
+          <div className="bad">Não saíram: {wrong.map(label).join(", ")}</div>
+        )}
+        {missed.length > 0 && (
+          <div className="missed">
+            Saíram sem marca: {missed.map(label).join(", ")}
+          </div>
+        )}
+        <div className="matrix">
+          {letters.map((l) => (
+            <b key={l}>{l}</b>
+          ))}
+          {selected.card.map((v) => (
+            <span
+              key={v}
+              className={
+                wrong.includes(v)
+                  ? "errorCell"
+                  : correct.includes(v)
+                    ? "hitCell"
+                    : missed.includes(v)
+                      ? "missCell"
+                      : ""
+              }
+            >
+              {v || "★"}
+              {wrong.includes(v) ? " ×" : correct.includes(v) ? " ✓" : ""}
+            </span>
+          ))}
+        </div>
+        <p>
+          Verde indica acerto, vermelho indica marca indevida e amarelo indica
+          número sorteado sem marca.
+        </p>
+        <details>
+          <summary>Bolas consideradas</summary>
+          {snapshot.map(label).join(" · ") || "Nenhuma"}
+        </details>
+        {request?.status === "Em análise" ? (
+          <>
+            <Button
+              disabled={!valid}
+              onClick={() => decide(request, "Confirmado")}
+            >
+              <Check />
+              Confirmar vitória
+            </Button>
+            <button
+              className="reject"
+              onClick={() => decide(request, "Recusado")}
+            >
+              Recusar pedido
+            </button>
+          </>
+        ) : request ? (
+          <h3>Pedido · {request.status}</h3>
+        ) : (
+          <p>
+            A conferência da cartela é uma prévia. Para registrar a vitória, o
+            jogador deve pedir bingo.
+          </p>
+        )}
+      </article>
+    );
+  }
+  return (
+    <div className="host">
+      <section className="hero">
+        <small>
+          ● &nbsp; {full ? "CARTELA CHEIA" : "LINHA, COLUNA OU DIAGONAL"}
+        </small>
+        <div className="row">
+          <div>
+            <h2>{draws.length} de 75 bolas</h2>
+            <div>{last ? "Última sorteada" : "Aguardando a primeira bola"}</div>
+          </div>
+          <strong className="orb" key={last}>
+            {last ? label(last) : "–"}
+          </strong>
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (n >= 1 && n <= 75 && !duplicate) {
+              update({ ...round, draws: [...draws, n] });
+              setBall("");
+            }
+          }}
+        >
+          <input
+            aria-label="Bola sorteada"
+            inputMode="numeric"
+            placeholder="Número de 1 a 75"
+            value={ball}
+            maxLength={2}
+            onChange={(e) => setBall(e.target.value.replace(/\D/g, ""))}
+          />
+          <Button disabled={duplicate || n < 1 || n > 75}>
+            <Plus />
+            Registrar
+          </Button>
+        </form>
+        {ball && (duplicate || n < 1 || n > 75) && (
+          <div role="alert">
+            {duplicate ? "Essa bola já saiu." : "Use um número de 1 a 75."}
+          </div>
+        )}
+        <div className="history">
+          {draws
+            .slice(-6)
+            .reverse()
+            .map((v) => (
+              <b key={v}>{label(v)}</b>
+            ))}
+        </div>
+        <div className="row">
+          <details>
+            <summary>Histórico</summary>
+            {draws.map(label).join(" · ") || "Nenhuma bola"}
+          </details>
+          <button
+            disabled={!canUndo}
+            onClick={() => update({ ...round, draws: draws.slice(0, -1) })}
+          >
+            <Undo2 size={15} />
+            Desfazer
+          </button>
+        </div>
+        {last && !canUndo && (
+          <div className="frozen">Última bola vinculada a um pedido.</div>
+        )}
+      </section>
+      <article>
+        <h3>
+          <ClipboardCheck size={18} />
+          Conferir pedidos <em>{pending.length}</em>
+        </h3>
+        {pending.length === 0 && <p>Nenhum pedido pendente.</p>}
+        {pending.map((c) => (
+          <button key={c.name} className="person" onClick={() => select(c)}>
+            <b>{c.name}</b>
+            <span>Após {c.at} bolas</span>
+            <strong>Conferir</strong>
+            <ChevronRight size={16} />
+          </button>
+        ))}
+      </article>
+      <article>
+        <h3>
+          <Trophy size={18} />
+          Jogadores · {results.length}
+        </h3>
+        <p>Progresso pelo sorteio, mesmo sem marcação.</p>
+        {results.map(({ player, left, hits }) => (
+          <button
+            className="person"
+            key={player.name}
+            onClick={() => select(player)}
+          >
+            <b>{player.name}</b>
+            <span>
+              <meter min="0" max="24" value={hits.length} />
+              {hits.length}/24
+            </span>
+            <strong className={!left ? "ok" : ""}>
+              {winners.some((c) => c.name === player.name)
+                ? "Venceu"
+                : left === 1
+                  ? "Falta 1"
+                  : left
+                    ? "Faltam " + left
+                    : "Pode ganhar"}
+            </strong>
+            <ChevronRight size={16} />
+          </button>
+        ))}
+      </article>
+      {claims.length > pending.length && (
+        <article>
+          <h3>Resultados da rodada</h3>
+          {claims
+            .filter((c) => c.status !== "Em análise")
+            .map((c, i) => (
+              <button key={i} className="person" onClick={() => select(c)}>
+                <b>{c.name}</b>
+                <span>{c.at} bolas</span>
+                <strong className={c.status === "Confirmado" ? "ok" : "bad"}>
+                  {c.status}
+                </strong>
+                <ChevronRight size={16} />
+              </button>
+            ))}
+        </article>
+      )}
+      <button className="newRound" onClick={() => configure(!setup)}>
+        {setup ? "Cancelar" : "Nova rodada"}
+      </button>
+      {setup && (
+        <article>
+          <h3>Iniciar outra rodada</h3>
+          <p>
+            Substitui os sorteios, pedidos, resultados e marcas atuais. Sua
+            cartela será mantida.
+          </p>
+          <select
+            aria-label="Regra de vitória"
+            value={mode ? "full" : "line"}
+            onChange={(e) => setMode(e.target.value === "full")}
+          >
+            <option value="line">Linha, coluna ou diagonal</option>
+            <option value="full">Cartela cheia</option>
+          </select>
+          <Button
+            onClick={() => {
+              reset(false, mode);
+              configure(false);
+              setBall("");
+            }}
+          >
+            Iniciar do zero
+          </Button>
+          {demo && (
+            <button
+              className="newRound"
+              onClick={() => {
+                reset(true, false);
+                configure(false);
+                setMode(false);
+                setBall("");
+              }}
+            >
+              Repor simulação de linha
+            </button>
+          )}
+        </article>
+      )}
+    </div>
+  );
+}

@@ -1,6 +1,29 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { demo, valid, progress, toggle } from "../src/game.ts";
+import { start, review } from "../src/round.ts";
+test("confere a cartela no instante do pedido e exige marcas válidas", () => {
+  const {
+    draws,
+    claims: [maria, carlos],
+  } = start(true);
+  assert.equal(review(maria, draws, false).valid, true);
+  assert.equal(review(maria, draws, true).valid, false);
+  assert.deepEqual(review(carlos, draws, false).wrong, [65]);
+  const later = [...draws, 65];
+  assert.equal(review(carlos, later.slice(0, carlos.at), false).valid, false);
+  assert.equal(review(carlos, later, false).valid, true);
+  assert.equal(
+    review({ ...maria, marks: [...maria.marks, 21] }, draws, false).valid,
+    false,
+  );
+  assert.equal(review({ ...maria, marks: [] }, draws, false).valid, false);
+  const marks = demo.filter(Boolean);
+  assert.equal(
+    review({ name: "Você", card: demo, marks }, marks, true).valid,
+    true,
+  );
+});
 test("faixas e números repetidos", () => {
   assert.ok(valid(demo));
   assert.ok(!valid(demo.with(0, 7)));

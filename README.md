@@ -1,5 +1,13 @@
 # Bingo
 
+## Conferência da rodada
+
+Na demonstração, abra **Organizador**. Confira a diagonal de Maria e a marca incorreta O65 de Carlos. Em **Jogador**, marque 62 e clique em **Gritar bingo!**. Volte ao painel para decidir. Cada pedido guarda a cartela, as marcas e o ponto do histórico em que foi criado. O painel calcula possibilidades pelo sorteio. A confirmação exige que o padrão esteja marcado e que nenhuma marca seja indevida.
+
+Use **Nova rodada** para testar cartela cheia ou linha, coluna e diagonal. Essa ação substitui a rodada atual. Em um grupo local, cadastre a cartela antes de registrar a primeira bola. Os perfis compartilham o mesmo navegador e servem para simular o fluxo, sem autenticação ou transmissão entre aparelhos.
+
+As regras de conferência ficam em `src/round.ts` e a interface em `src/Organizer.tsx`.
+
 [Experimentar no celular](https://venicyuspaz.github.io/Bingo/) · [Briefing](PROMPT.md)
 
 Na demonstração, toque em **62** para completar a diagonal. Em **Grupos**, crie uma rodada e copie o convite. Cada participante abre o link, escolhe uma foto e transcreve os números. A imagem permanece na memória do navegador até fechar o editor. As marcações ficam no armazenamento local do navegador por código.
