@@ -201,3 +201,32 @@ summary {
 article small {
   color: #535f7d;
 }
+.groups form {
+  display: block;
+}
+.groups label {
+  display: block;
+  margin-top: 12px;
+  font-weight: 800;
+}
+.groups label input {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+}
+.groups p {
+  text-align: left;
+}
+.groups h2,
+.groups p,
+.person b,
+.local,
+.audit h3 {
+  overflow-wrap: anywhere;
+}
+.person b {
+  max-width: 29%;
+}
+.groups h2 {
+  padding-right: 32px;
+}

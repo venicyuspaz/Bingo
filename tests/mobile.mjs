@@ -55,9 +55,36 @@ try {
   await click("Desfazer");
   await click("Jogador");
   await page.getByText("Faltam 24 números").waitFor();
-  await click("Criar ou entrar");
+  await click("Entrar no grupo");
+  const id = page.getByLabel("Código do grupo");
+  const name = page.getByLabel("Seu nome");
+  await id.fill("abcd12");
+  assert.equal(await id.inputValue(), "ABCD12");
+  await name.fill("  ");
+  assert.ok(
+    await page
+      .locator("dialog")
+      .getByRole("button", { name: "Entrar no grupo" })
+      .isDisabled(),
+  );
   await click("Criar novo grupo");
-  assert.match(page.url(), /#[A-Z0-9]{6}$/);
+  await name.fill("Lia");
+  await click("Criar grupo");
+  const url = await page.getByLabel("Link de convite").inputValue();
+  assert.match(url, /#[A-Z0-9]{6}$/);
+  await click("Fechar");
+  await click("7");
+  await page.goto(url);
+  await id.waitFor();
+  assert.equal(await id.inputValue(), url.slice(-6));
+  assert.equal(await page.locator("input[type=password]").count(), 0);
+  await name.fill("Bruno");
+  await click("Entrar no grupo");
+  await page.getByText("0 de 24 marcados").waitFor();
+  await click("Organizador");
+  await page.getByText("Lia", { exact: true }).waitFor();
+  await page.getByText("Bruno", { exact: true }).waitFor();
+  await click("Jogador");
   await click("Usar foto");
   await page.locator("[type=file]").setInputFiles("public/192.png");
   await page.locator("dialog img").waitFor();
@@ -67,6 +94,22 @@ try {
     await inputs.nth(i).fill(String(n));
   await click("Usar esta cartela e zerar marcas");
   await click("3");
+  for (const [player, marked] of [
+    ["lia", "7"],
+    ["Bruno", "3"],
+  ]) {
+    await click(url.slice(-6));
+    await click("Entrar no grupo");
+    await name.fill(player);
+    await click("Entrar no grupo");
+    await page.locator("dialog").waitFor({ state: "hidden" });
+    assert.equal(
+      await page
+        .getByRole("button", { name: marked, exact: true })
+        .getAttribute("aria-pressed"),
+      "true",
+    );
+  }
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });

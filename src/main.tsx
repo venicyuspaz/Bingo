@@ -6,7 +6,6 @@ import {
   Star,
   Undo2,
   RotateCcw,
-  Copy,
   X,
   Trophy,
   ChevronDown,
@@ -20,45 +19,37 @@ import { demo, letters, progress, toggle } from "./game";
 import "@fontsource-variable/manrope/index.css";
 import "./style.css";
 
-type Game = { card: number[]; marks: number[]; example: boolean; round: Round };
+import { GroupPanel } from "./GroupPanel";
+import { read, codePattern, type Game } from "./groups";
 type Panel = "group" | "card" | "reset" | null;
-const codePattern = /^[A-Z0-9]{6}$/;
-const invite = location.hash.slice(1).toUpperCase();
-const initial = codePattern.test(invite)
-  ? invite
-  : localStorage.getItem("bingo:last") || "";
-function read(code: string): Game {
-  const saved = localStorage.getItem("bingo:" + code);
-  return saved
-    ? { round: start(!code), ...JSON.parse(saved) }
-    : {
-        round: start(!code),
-        card: demo,
-        marks: code ? [] : [3, 17, 52, 7, 48, 41, 71],
-        example: true,
-      };
+function invitation() {
+  const id = location.hash.slice(1).toUpperCase();
+  return codePattern.test(id) ? id : "";
 }
-
+const initial = localStorage.getItem("bingo:last") || "";
 function App() {
   const [code, setCode] = useState(initial);
   const [game, setGame] = useState(() => read(initial));
   const [host, setHost] = useState(false);
-  const [panel, setPanel] = useState<Panel>(
-    invite === initial &&
-      initial &&
-      game.example &&
-      !game.round.draws.length &&
-      !game.round.claims.length
-      ? "card"
-      : null,
-  );
-  const [input, setInput] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [invite, setInvite] = useState(invitation);
+  const [panel, setPanel] = useState<Panel>(invite ? "group" : null);
+  useEffect(() => {
+    function follow() {
+      const id = invitation();
+      if (id) {
+        setInvite(id);
+        setPanel("group");
+      }
+    }
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, []);
   const dialog = useRef<HTMLDialogElement>(null);
   const { card, marks, example, round } = game;
-  const me = { name: "Você", card, marks };
+  const me = { name: game.name, card, marks };
   const mine = round.claims.filter((c) => c.name === me.name).at(-1);
-  const locked = (!!round.draws.length && !round.players.length) || !!mine;
+  const locked =
+    (!!round.draws.length && (!!code || !round.players.length)) || !!mine;
   const blocked = mine && mine.status !== "Recusado";
   const update = (round: Round) => setGame({ ...game, round });
   const { left, completed, percent } = progress(card, marks);
@@ -69,21 +60,23 @@ function App() {
   useEffect(() => {
     if (panel) dialog.current?.showModal();
     else dialog.current?.close();
-    setCopied(false);
+    if (!panel && invite) {
+      setInvite("");
+      history.replaceState(null, "", location.pathname + location.search);
+    }
   }, [panel]);
-  function enter(id: string) {
-    const next = read(id);
-    history.replaceState(null, "", location.pathname + (id ? "#" + id : ""));
+  function enter(id: string, next: Game, created: boolean) {
+    history.replaceState(null, "", location.pathname + location.search);
+    setInvite("");
     setGame(next);
     setHost(false);
     setCode(id);
-    setInput("");
-    setPanel(null);
+    setPanel(created ? "group" : null);
   }
   function mark(n: number) {
     setGame({ ...game, marks: toggle(marks, n) });
   }
-  const link = location.origin + location.pathname + "#" + code;
+
   return (
     <main>
       <header>
@@ -93,7 +86,7 @@ function App() {
         </h1>
         <button className="groupButton" onClick={() => setPanel("group")}>
           <Users size={17} />
-          {code || "Grupos"}
+          {code || "Entrar no grupo"}
           <ChevronDown size={15} />
         </button>
       </header>
@@ -115,9 +108,11 @@ function App() {
         </button>
       </nav>
       <div className="local">
-        {round.players.length
-          ? "Simulação com jogadores fictícios"
-          : "Rodada local"}{" "}
+        {code
+          ? game.name
+          : round.players.length
+            ? "Simulação com jogadores fictícios"
+            : "Rodada local"}{" "}
         · Só neste aparelho
       </div>
       {host ? (
@@ -130,7 +125,12 @@ function App() {
           reset={(sample, full) => {
             setGame({
               ...game,
-              round: start(sample, full),
+              round: code
+                ? {
+                    ...start(false, full),
+                    players: round.players.map((p) => ({ ...p, marks: [] })),
+                  }
+                : start(sample, full),
               marks: sample && example ? [3, 17, 52, 7, 48, 41, 71] : [],
             });
             window.scrollTo(0, 0);
@@ -292,62 +292,14 @@ function App() {
           </>
         )}
         {panel === "group" && (
-          <>
-            <h2>{code ? "Grupo " + code : "Grupos"}</h2>
-            <p>
-              O código identifica a rodada presencial. Cada pessoa marca no
-              próprio aparelho, sem sincronização. Qualquer código válido abre
-              uma rodada local.
-            </p>
-            {code && (
-              <>
-                <input
-                  aria-label="Link de convite"
-                  readOnly
-                  value={link}
-                  onFocus={(e) => e.target.select()}
-                />
-                <Button
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(link);
-                      setCopied(true);
-                    } catch {
-                      alert("Selecione e copie o link acima.");
-                    }
-                  }}
-                >
-                  <Copy />
-                  {copied ? "Link copiado" : "Copiar convite"}
-                </Button>
-              </>
-            )}
-            <Button
-              onClick={() =>
-                enter(crypto.randomUUID().slice(0, 6).toUpperCase())
-              }
-            >
-              Criar novo grupo
-            </Button>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (codePattern.test(input)) enter(input);
-              }}
-            >
-              <input
-                aria-label="Código do grupo"
-                placeholder="Código de 6 caracteres"
-                value={input}
-                maxLength={6}
-                onChange={(e) => setInput(e.target.value.trim().toUpperCase())}
-              />
-              <Button disabled={!codePattern.test(input)}>Entrar</Button>
-            </form>
-            {code && (
-              <button onClick={() => enter("")}>Voltar à demonstração</button>
-            )}
-          </>
+          <GroupPanel
+            key={code + ":" + invite}
+            code={code}
+            owner={game.owner || ""}
+            invite={invite}
+            enter={enter}
+            leave={() => enter("", read(""), false)}
+          />
         )}
       </dialog>
     </main>

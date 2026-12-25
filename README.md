@@ -12,7 +12,7 @@ As regras de conferência ficam em `src/round.ts` e a interface em `src/Organize
 
 Na demonstração, toque em **62** para completar a diagonal. Em **Grupos**, crie uma rodada e copie o convite. Cada participante abre o link, escolhe uma foto e transcreve os números. A imagem permanece na memória do navegador até fechar o editor. As marcações ficam no armazenamento local do navegador por código.
 
-O protótipo aceita qualquer código alfanumérico de seis caracteres. Não há servidor de salas, OCR, verificação de sorteios nem sincronização. O código não é uma senha. Reabra uma vez online antes de testar sem internet.
+Em **Entrar no grupo**, informe seu nome e o código alfanumérico de seis caracteres. Um convite preenche o código. Para criar, escolha **Criar novo grupo** e digite seu nome. Cada nome identifica uma cartela naquele navegador. Para alternar, toque no código e escolha **Entrar no grupo**. Repetir o nome recupera a cartela. Qualquer código válido abre uma rodada local, sem senha, autenticação ou sincronização entre dispositivos. Reabra uma vez online antes de testar sem internet.
 
 ## Desenvolvimento
 

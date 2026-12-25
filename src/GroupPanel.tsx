@@ -1,0 +1,139 @@
+import { useState } from "react";
+import { Copy, LogIn, Users } from "lucide-react";
+import { Button } from "./ui/button";
+import { codePattern, createGroup, joinGroup, type Game } from "./groups";
+type Props = {
+  code: string;
+  invite: string;
+  owner: string;
+  enter: (id: string, game: Game, created: boolean) => void;
+  leave: () => void;
+};
+export function GroupPanel({ code, invite, owner, enter, leave }: Props) {
+  const [mode, modeTo] = useState<"create" | "join" | "info">(
+    invite ? "join" : code ? "info" : "join",
+  );
+  const [id, setId] = useState(invite || code);
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const create = mode === "create";
+  const link = location.origin + location.pathname + "#" + code;
+  const clean = name.trim().replace(/\s+/g, " ").normalize();
+  const ready = !!clean && (create || codePattern.test(id));
+  function change(next: "create" | "join") {
+    modeTo(next);
+    setError("");
+    setName("");
+  }
+  return (
+    <section className="groups">
+      <h2>
+        {mode === "info"
+          ? "Grupo " + code
+          : create
+            ? "Criar grupo"
+            : "Entrar no grupo"}
+      </h2>
+      {mode === "info" ? (
+        <>
+          {owner && <p>Organizador · {owner}</p>}
+          <input
+            aria-label="Link de convite"
+            readOnly
+            value={link}
+            onFocus={(e) => e.target.select()}
+          />
+          <Button
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(link);
+                setCopied(true);
+              } catch {
+                setError("Selecione e copie o link acima.");
+              }
+            }}
+          >
+            <Copy />
+            {copied ? "Link copiado" : "Copiar convite"}
+          </Button>
+          <p>O convite já preenche o código. Basta digitar o nome.</p>
+          <Button onClick={() => change("join")}>
+            <LogIn />
+            Entrar no grupo
+          </Button>
+        </>
+      ) : (
+        <form
+          autoComplete="off"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!ready) return;
+
+            const result = create ? createGroup(clean) : joinGroup(id, clean);
+            enter(result.code, result.game, create);
+          }}
+        >
+          {!create && (
+            <label>
+              Código do grupo
+              <input
+                required
+                value={id}
+                maxLength={6}
+                autoCapitalize="characters"
+                placeholder="Ex. ABC123"
+                onChange={(e) => setId(e.target.value.toUpperCase().trim())}
+              />
+            </label>
+          )}
+          <label>
+            Seu nome
+            <input
+              required
+              maxLength={24}
+              placeholder={
+                create
+                  ? "Nome do organizador"
+                  : "Como quer aparecer na partida?"
+              }
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </label>
+          {!create && (
+            <p>
+              Use um nome diferente para cada participante. Repetir o nome
+              retoma a mesma cartela.
+            </p>
+          )}
+          <Button disabled={!ready}>
+            <LogIn />
+            {create ? "Criar grupo" : "Entrar no grupo"}
+          </Button>
+        </form>
+      )}
+      {error && (
+        <p role="alert" className="bad">
+          {error}
+        </p>
+      )}
+      <button
+        className="newRound"
+        onClick={() => change(create ? "join" : "create")}
+      >
+        <Users size={17} />
+        {create ? "Entrar no grupo" : "Criar novo grupo"}
+      </button>
+      <p>
+        Protótipo local. Qualquer código de seis letras ou números abre uma
+        rodada neste navegador. Os aparelhos ainda não sincronizam.
+      </p>
+      {code && (
+        <button className="newRound" onClick={leave}>
+          Sair do grupo
+        </button>
+      )}
+    </section>
+  );
+}

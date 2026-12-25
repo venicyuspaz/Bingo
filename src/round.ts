@@ -1,5 +1,10 @@
 import { demo, letters, progress } from "./game.ts";
-export type Player = { name: string; card: number[]; marks: number[] };
+export type Player = {
+  example?: boolean;
+  name: string;
+  card: number[];
+  marks: number[];
+};
 export type Claim = Player & {
   at: number;
   status: "Em análise" | "Confirmado" | "Recusado";
