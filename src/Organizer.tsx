@@ -14,6 +14,8 @@ import { formatOf, review, type Round, type Player, type Claim } from "./round";
 import "./organizer.css";
 import { summarize, type Report, dateLabel, rule } from "./report";
 import { ReportView } from "./ReportView";
+import { PrizeBoard, PrizeEditor } from "./PrizePanel";
+import { canAward, planError, type Plan } from "./prizes";
 
 type Props = {
   reports: Report[];
@@ -21,7 +23,7 @@ type Props = {
   round: Round;
   me: Player;
   update: (r: Round) => void;
-  reset: (sample: boolean, mode: Rule) => void;
+  reset: (sample: boolean, mode: Rule, plan?: Plan) => void;
   demo: boolean;
 };
 export function Organizer({
@@ -44,6 +46,9 @@ export function Organizer({
   const [selected, select] = useState<Player | Claim | null>(null);
   const [setup, configure] = useState(false);
   const [mode, setMode] = useState(f.rule);
+  const [plan, setPlan] = useState(round.plan);
+  const prizeName = (c: Claim) =>
+    c.prize === undefined ? undefined : round.plan?.items[c.prize]?.name;
   const last = draws.at(-1);
   const n = Number(ball);
   const duplicate = draws.includes(n);
@@ -79,7 +84,11 @@ export function Organizer({
             <div>
               Rodada {r.number} · {rule(r)}
               <span>
-                {dateLabel(r)} · {r.rows.filter((p) => p.at).length} vitórias
+                {dateLabel(r)} ·{" "}
+                {r.gifts?.length
+                  ? r.gifts.filter((p) => p.winner).length
+                  : r.rows.filter((p) => p.at).length}{" "}
+                vitórias
               </span>
             </div>
             <ChevronRight size={17} />
@@ -119,12 +128,18 @@ export function Organizer({
   }
   if (selected) {
     const request = "at" in selected ? selected : null;
+    const target =
+      request?.prize === undefined
+        ? undefined
+        : round.plan?.items[request.prize];
+    const objective = target?.rule ?? f.rule;
+    const eligible = canAward(round, request?.prize);
     const snapshot = draws.slice(0, request?.at ?? draws.length);
     const { valid, wrong, correct, missed, left } = review(
       selected,
       snapshot,
-      full,
-      f,
+      objective === "full",
+      { ...f, rule: objective },
     );
     return (
       <article className="audit">
@@ -136,9 +151,15 @@ export function Organizer({
           </button>
         </div>
         <p>
-          {rules[f.rule]} · {snapshot.length} bolas{" "}
+          {target && <b>{target.name} · </b>}
+          {rules[objective]} · {snapshot.length} bolas{" "}
           {request ? "no pedido" : "até agora"}
         </p>
+        {request?.status === "Em análise" && !eligible && (
+          <p className="bad">
+            Este brinde já foi atribuído. Recuse o pedido duplicado.
+          </p>
+        )}
         <h2 className={valid ? "ok" : "bad"}>
           {valid ? "Bingo válido" : "Bingo inválido"}
         </h2>
@@ -192,7 +213,7 @@ export function Organizer({
         {request?.status === "Em análise" ? (
           <>
             <Button
-              disabled={!valid}
+              disabled={!valid || !eligible}
               onClick={() => decide(request, "Confirmado")}
             >
               <Check />
@@ -227,6 +248,52 @@ export function Organizer({
         <ReportView report={reports[0]} />
       ) : (
         <>
+          {!last && !claims.length && (
+            <button
+              className="addGift"
+              onClick={() => {
+                setPlan(round.plan);
+                configure(!setup);
+              }}
+            >
+              {setup ? "Cancelar" : "Configurar jogada e brindes"}
+            </button>
+          )}
+          {!last && setup && (
+            <article>
+              <h3>Jogada {reports.length + 1}</h3>
+              {!plan && (
+                <select
+                  aria-label="Regra de vitória"
+                  value={mode}
+                  onChange={(e) => setMode(e.target.value as Rule)}
+                >
+                  {available(f).map((r) => (
+                    <option key={r} value={r}>
+                      {rules[r]}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <PrizeEditor format={f} plan={plan} change={setPlan} />
+              <Button
+                disabled={!!planError(plan, f)}
+                onClick={() => {
+                  const rule = plan ? "full" : mode;
+                  update({
+                    ...round,
+                    format: { ...f, rule },
+                    full: rule === "full",
+                    plan,
+                  });
+                  configure(false);
+                }}
+              >
+                Salvar jogada
+              </Button>
+            </article>
+          )}
+          {!setup && <PrizeBoard round={round} number={reports.length + 1} />}
           <section className="hero">
             <small>● &nbsp; {rules[f.rule].toUpperCase()}</small>
             <div className="row">
@@ -245,7 +312,7 @@ export function Organizer({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (n >= 1 && n <= f.balls && !duplicate) {
+                if (!setup && n >= 1 && n <= f.balls && !duplicate) {
                   update({ ...round, draws: [...draws, n] });
                   setBall("");
                 }
@@ -259,7 +326,7 @@ export function Organizer({
                 maxLength={String(f.balls).length}
                 onChange={(e) => setBall(e.target.value.replace(/\D/g, ""))}
               />
-              <Button disabled={duplicate || n < 1 || n > f.balls}>
+              <Button disabled={setup || duplicate || n < 1 || n > f.balls}>
                 <Plus />
                 Registrar
               </Button>
@@ -305,7 +372,9 @@ export function Organizer({
             {pending.map((c) => (
               <button key={c.name} className="person" onClick={() => select(c)}>
                 <b>{c.name}</b>
-                <span>Após {c.at} bolas</span>
+                <span className="claimName">
+                  {prizeName(c) ?? "Pedido"} · {c.at} bolas
+                </span>
                 <strong>Conferir</strong>
                 <ChevronRight size={16} />
               </button>
@@ -329,7 +398,10 @@ export function Organizer({
                   {hits.length}/{f.count}
                 </span>
                 <strong className={!left ? "ok" : ""}>
-                  {winners.some((c) => c.name === player.name)
+                  {winners.some(
+                    (c) =>
+                      c.name === player.name && (!round.plan || c.prize === 0),
+                  )
                     ? "Venceu"
                     : left === 1
                       ? "Falta 1"
@@ -349,7 +421,9 @@ export function Organizer({
                 .map((c, i) => (
                   <button key={i} className="person" onClick={() => select(c)}>
                     <b>{c.name}</b>
-                    <span>{c.at} bolas</span>
+                    <span className="claimName">
+                      {prizeName(c)} {c.at} bolas
+                    </span>
                     <strong
                       className={c.status === "Confirmado" ? "ok" : "bad"}
                     >
@@ -379,7 +453,7 @@ export function Organizer({
           )}
         </>
       )}
-      {(round.closed || !last) && (
+      {round.closed && (
         <>
           <button className="newRound" onClick={() => configure(!setup)}>
             {setup ? "Cancelar" : "Nova rodada"}
@@ -391,20 +465,24 @@ export function Organizer({
                 A nova rodada começa sem marcas. As cartelas e os relatórios
                 salvos serão mantidos.
               </p>
-              <select
-                aria-label="Regra de vitória"
-                value={mode}
-                onChange={(e) => setMode(e.target.value as Rule)}
-              >
-                {available(f).map((r) => (
-                  <option key={r} value={r}>
-                    {rules[r]}
-                  </option>
-                ))}
-              </select>
+              {!plan && (
+                <select
+                  aria-label="Regra de vitória"
+                  value={mode}
+                  onChange={(e) => setMode(e.target.value as Rule)}
+                >
+                  {available(f).map((r) => (
+                    <option key={r} value={r}>
+                      {rules[r]}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <PrizeEditor format={f} plan={plan} change={setPlan} />
               <Button
+                disabled={!!planError(plan, f)}
                 onClick={() => {
-                  reset(false, mode);
+                  reset(false, plan ? "full" : mode, plan);
                   configure(false);
                   setBall("");
                 }}
@@ -418,6 +496,7 @@ export function Organizer({
                     reset(true, "line");
                     configure(false);
                     setMode("line");
+                    setPlan(undefined);
                     setBall("");
                   }}
                 >

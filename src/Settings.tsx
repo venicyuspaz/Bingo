@@ -13,9 +13,11 @@ import {
 import "./settings.css";
 export function Settings({
   value: f,
+  prizes,
   change,
 }: {
   value: Format;
+  prizes?: boolean;
   change: (next: Format) => void;
 }) {
   const [mode, setMode] = useState("75");
@@ -86,7 +88,7 @@ export function Settings({
           </label>
         </>
       )}
-      {mode !== "90" && mode !== "80" && (
+      {(mode === "75" || mode === "custom") && (
         <button
           type="button"
           className="freeSwitch"
@@ -108,19 +110,21 @@ export function Settings({
         </p>
       ) : (
         <>
-          <label>
-            Regra de vitória
-            <select
-              value={f.rule}
-              onChange={(e) => update({ rule: e.target.value as Rule })}
-            >
-              {available(f).map((r) => (
-                <option key={r} value={r}>
-                  {rules[r]}
-                </option>
-              ))}
-            </select>
-          </label>
+          {!prizes && (
+            <label>
+              Regra de vitória
+              <select
+                value={f.rule}
+                onChange={(e) => update({ rule: e.target.value as Rule })}
+              >
+                {available(f).map((r) => (
+                  <option key={r} value={r}>
+                    {rules[r]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="sampleFormat">
             <div
               className="mini"

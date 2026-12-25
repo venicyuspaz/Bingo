@@ -1,4 +1,5 @@
 import { type Report, rule, dateLabel, result } from "./report";
+import { rules } from "./format";
 export async function poster(r: Report) {
   await document.fonts.ready;
   const canvas = document.createElement("canvas");
@@ -9,7 +10,8 @@ export async function poster(r: Report) {
   const heights = r.rows.map(
     (row) => 122 + Math.floor(Math.max(0, row.missing.length - 1) / 8) * 38,
   );
-  const height = 488 + heights.reduce((a, b) => a + b, 0);
+  const height =
+    488 + (r.gifts?.length ?? 0) * 116 + heights.reduce((a, b) => a + b, 0);
   const scale = Math.min(1.5, 14000 / height);
   canvas.width = 800 * scale;
   canvas.height = height * scale;
@@ -47,7 +49,9 @@ export async function poster(r: Report) {
   text("BINGO     /     RODADA " + r.number, 48, 70, 24, green);
   text("Fim de jogo!", 45, 161, 75, "white", 495);
   text(rule(r), 48, 215, 28, "white");
-  const wins = r.rows.filter((row) => row.at).length;
+  const wins = r.gifts?.length
+    ? r.gifts.filter((g) => g.winner).length
+    : r.rows.filter((row) => row.at).length;
   const near = r.rows.filter((row) => row.missing.length === 1).length;
   for (const [x, y, radius, color, value] of [
     [675, 93, 53, green, "I"],
@@ -78,6 +82,30 @@ export async function poster(r: Report) {
     text(String(title), x + 21, 347, 21, "white");
   });
   let y = 396;
+  for (const gift of r.gifts ?? []) {
+    box(46, y, 708, 104, 20, gift.id === 0 ? gold : green);
+    text(
+      (gift.id === 0 ? "Principal" : "Extra " + gift.id) + " · " + gift.name,
+      68,
+      y + 39,
+      28,
+      ink,
+      650,
+    );
+    text(
+      rules[gift.rule] +
+        "  /  " +
+        (gift.winner
+          ? gift.winner + " · " + gift.at + "ª bola"
+          : "Sem ganhador"),
+      68,
+      y + 80,
+      23,
+      ink,
+      650,
+    );
+    y += 116;
+  }
   r.rows.forEach((row, i) => {
     box(46, y, 708, heights[i] - 10, 21, row.at ? gold : "white");
     text(row.name, 69, y + 45, 32, ink, 495);

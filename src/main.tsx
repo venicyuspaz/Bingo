@@ -15,6 +15,8 @@ import {
 import { Button } from "./ui/button";
 import { CardEditor } from "./CardEditor";
 import { Organizer } from "./Organizer";
+import { PrizeBoard } from "./PrizePanel";
+import { openPrizes } from "./prizes";
 import { ReportView } from "./ReportView";
 import { claim, start, formatOf, type Round } from "./round";
 import { progress, toggle } from "./game";
@@ -23,9 +25,9 @@ import "./style.css";
 
 import { GroupPanel } from "./GroupPanel";
 import { read, codePattern, type Game } from "./groups";
-type Panel = "group" | "card" | "reset" | null;
+type Panel = "group" | "card" | "reset" | "prize" | null;
 function invitation() {
-  const id = location.hash.slice(1).toUpperCase();
+  const id = location.hash.slice(1).split("~")[0].toUpperCase();
   return codePattern.test(id) ? id : "";
 }
 const initial = localStorage.getItem("bingo:last") || "";
@@ -52,11 +54,27 @@ function App() {
   const { headers: letters, center } = shape(f);
   const me = { name: game.name, card, marks };
   const mine = round.claims.filter((c) => c.name === me.name).at(-1);
+  const open = openPrizes(round);
+  const done = !!round.plan && !open.length;
   const locked =
-    (!!round.draws.length && (!!code || !round.players.length)) || !!mine;
-  const blocked = mine && mine.status !== "Recusado";
+    (!!round.draws.length && (!!code || !round.players.length)) ||
+    round.claims.some((c) => c.name === me.name);
+  const blocked =
+    mine?.status === "Em análise" ||
+    done ||
+    (!round.plan && mine?.status === "Confirmado");
   const update = (round: Round) => setGame({ ...game, round });
-  const { left, completed, percent } = progress(card, marks, f);
+  function requestPrize(prize?: number) {
+    update({
+      ...round,
+      claims: [...round.claims, claim(me, round.draws, prize)],
+    });
+    setPanel(null);
+  }
+  const nearest = open
+    .map((p) => ({ ...p, ...progress(card, marks, { ...f, rule: p.rule }) }))
+    .sort((a, b) => a.left - b.left)[0];
+  const { left, completed, percent } = nearest ?? progress(card, marks, f);
   useEffect(() => {
     localStorage.setItem("bingo:" + code, JSON.stringify(game));
     localStorage.setItem("bingo:last", code);
@@ -134,7 +152,7 @@ function App() {
               round: { ...round, closed: true },
             })
           }
-          reset={(sample, mode) => {
+          reset={(sample, mode, plan) => {
             const full = mode === "full";
             const format = { ...f, rule: mode };
             setGame({
@@ -143,11 +161,12 @@ function App() {
                 ? {
                     ...start(false, full),
                     format,
+                    plan,
                     players: round.players.map((p) => ({ ...p, marks: [] })),
                   }
                 : sample
                   ? start(true)
-                  : { ...start(false, full), format },
+                  : { ...start(false, full), format, plan },
               marks: sample && example ? [3, 17, 52, 7, 48, 41, 71] : [],
             });
             window.scrollTo(0, 0);
@@ -165,20 +184,24 @@ function App() {
           <section className="hero">
             <small>● &nbsp; SORTEIO MANUAL</small>
             <h2 aria-live="polite" key={marks.length}>
-              {percent === 100
-                ? "Cartela cheia!"
-                : completed
-                  ? "Bingo!"
-                  : left === 1
-                    ? "Falta só 1!"
-                    : "Faltam " + left + " números"}
+              {done
+                ? "Prêmios definidos"
+                : percent === 100
+                  ? "Cartela cheia!"
+                  : completed
+                    ? "Bingo!"
+                    : left === 1
+                      ? "Falta só 1!"
+                      : "Faltam " + left + " números"}
             </h2>
             <div>
-              {round.full
-                ? "Objetivo • Cartela cheia"
-                : completed
-                  ? "Confira com o organizador"
-                  : rules[f.rule]}
+              {nearest
+                ? rules[nearest.rule]
+                : round.full
+                  ? "Objetivo • Cartela cheia"
+                  : completed
+                    ? "Confira com o organizador"
+                    : rules[f.rule]}
             </div>
             <div className="balls" aria-hidden="true">
               <i>{Math.min(23, Math.ceil(f.balls / 2))}</i>
@@ -186,6 +209,11 @@ function App() {
               <i>{Math.min(54, f.balls)}</i>
             </div>
           </section>
+          <PrizeBoard
+            round={round}
+            player={me}
+            number={(game.reports?.length ?? 0) + 1}
+          />
           <article>
             <div className="row">
               <h3>{example ? "Cartela de exemplo" : "Minha cartela"}</h3>
@@ -254,19 +282,16 @@ function App() {
           <Button
             className="shout"
             disabled={!!blocked || !marks.length}
-            onClick={() => {
-              update({
-                ...round,
-                claims: [...round.claims, claim(me, round.draws)],
-              });
-            }}
+            onClick={() => (round.plan ? setPanel("prize") : requestPrize())}
           >
             <Trophy />
-            {mine?.status === "Confirmado"
-              ? "Vitória confirmada!"
-              : blocked
-                ? "Aguardando conferência"
-                : "Gritar bingo!"}
+            {done
+              ? "Prêmios definidos"
+              : !round.plan && mine?.status === "Confirmado"
+                ? "Vitória confirmada!"
+                : blocked
+                  ? "Aguardando conferência"
+                  : "Gritar bingo!"}
           </Button>
           {mine && (
             <p role="status">
@@ -298,6 +323,27 @@ function App() {
         >
           <X />
         </button>
+        {panel === "prize" && (
+          <>
+            <h2>Qual brinde?</h2>
+            <p>Escolha o objetivo que completou para a conferência.</p>
+            {open.map((p) => {
+              const { left } = progress(card, marks, { ...f, rule: p.rule });
+              return (
+                <button
+                  key={p.id}
+                  className="prizePick"
+                  onClick={() => requestPrize(p.id)}
+                >
+                  {p.name}
+                  <span>
+                    {rules[p.rule]} · {left ? "Faltam " + left : "Completo"}
+                  </span>
+                </button>
+              );
+            })}
+          </>
+        )}
         {panel === "card" && (
           <CardEditor
             format={f}
@@ -323,6 +369,7 @@ function App() {
         )}
         {panel === "group" && (
           <GroupPanel
+            currentPlan={round.plan}
             current={f}
             key={code + ":" + invite}
             code={code}

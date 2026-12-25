@@ -1,0 +1,100 @@
+.choices {
+  flex-wrap: wrap;
+}
+.choices button {
+  min-width: 39px;
+}
+.choices button:last-child {
+  min-width: 100px;
+}
+.gifts {
+  overflow-wrap: anywhere;
+}
+.gifts h3,
+.giftItem > div,
+.addGift {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gifts svg {
+  flex-shrink: 0;
+  color: #5642c6;
+}
+.giftItem {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid #e6e9f9;
+  padding: 11px 0;
+  font-size: 14px;
+}
+.giftItem span {
+  display: block;
+  color: #626785;
+  font-size: 12px;
+}
+.giftItem strong {
+  text-align: right;
+  font-size: 12px;
+  color: #5140cf;
+  max-width: 42%;
+}
+.gifts p {
+  font-size: 12px;
+  text-align: left;
+}
+.editGifts {
+  margin-top: 14px;
+}
+.giftField {
+  background: #f1efff;
+  padding: 12px;
+  border-radius: 14px;
+  margin: 8px 0;
+}
+.gifts select,
+.gifts input:not(.sr-only) {
+  background: white;
+  padding: 10px;
+  border: 1px solid #e1e2f2;
+  border-radius: 10px;
+  width: 100%;
+  height: 44px;
+  margin: 5px 0;
+  font-size: 15px;
+}
+.addGift {
+  margin: 10px auto;
+  background: #eeebff;
+  color: #493bb4;
+  padding: 12px 14px;
+  justify-content: center;
+  border-radius: 12px;
+  width: 100%;
+  font-size: 14px;
+}
+.prizePick {
+  padding: 12px;
+  margin-top: 10px;
+  border-radius: 14px;
+  width: 100%;
+  background: #efedff;
+  text-align: left;
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.prizePick span {
+  display: block;
+  font-size: 12px;
+  color: #5245ae;
+}
+.person .claimName {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.giftField .row button {
+  padding: 5px;
+}

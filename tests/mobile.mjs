@@ -200,6 +200,68 @@ try {
   );
   if (process.env.CAPTURE_FORMAT)
     await other.screenshot({ path: "ticket.png" });
+  await click("Continuar jogando");
+  await click(customURL.slice(-6));
+  await click("Criar novo grupo");
+  await name.fill("Nina");
+  await click("Personalizar");
+  await page.getByLabel("Bolas na gaiola").fill("60");
+  await page.getByLabel("Nº na cartela").fill("4");
+  await page.getByLabel("Colunas", { exact: true }).fill("2");
+  await click("Cadastrar brindes");
+  await page.getByLabel("Brinde principal").fill("Cesta");
+  await click("Adicionar brinde extra");
+  await page.getByLabel("Brinde extra 1").fill("Caneca");
+  await page.getByLabel("Ordem dos prêmios").selectOption("before");
+  await click("Criar grupo");
+  const giftURL = await page.getByLabel("Link de convite").inputValue();
+  await click("Fechar");
+  const guest = await browser.newPage();
+  await guest.goto(giftURL);
+  await guest.getByLabel("Seu nome").fill("João");
+  await guest
+    .locator("dialog")
+    .getByRole("button", { name: "Entrar no grupo" })
+    .click();
+  await guest.getByText("Caneca", { exact: true }).waitFor();
+  await guest.close();
+  for (const [gift, nums] of [
+    ["Caneca", ["1", "2"]],
+    ["Cesta", ["3", "4"]],
+  ]) {
+    await click("Organizador");
+    for (const n of nums) {
+      await ball.fill(n);
+      await click("Registrar");
+    }
+    await click("Jogador");
+    for (const n of nums) await click(n);
+    await click("Gritar bingo!");
+    assert.equal(await page.locator(".prizePick").count(), 1);
+    await page.locator(".prizePick").filter({ hasText: gift }).click();
+    await click("Organizador");
+    await check("Nina");
+    await click("Confirmar vitória");
+    await click("Jogador");
+  }
+  await click("Organizador");
+  await click("Finalizar rodada");
+  await click("Encerrar e salvar relatório");
+  await page.getByText("Nina · 2ª bola").waitFor();
+  await page.getByText("Nina · 4ª bola").waitFor();
+  await page.getByText("Baixar imagem").waitFor();
+  if (process.env.CAPTURE_GIFTS) {
+    const download = page.waitForEvent("download");
+    await page.getByText("Baixar imagem").click();
+    await (await download).saveAs("brindes.png");
+  }
+  await click("Nova rodada");
+  await page.getByLabel("Brinde principal").fill("Mochila");
+  await click("Iniciar do zero");
+  await page.getByText("Mochila", { exact: true }).waitFor();
+  await click("Histórico de relatórios (1)");
+  await page.locator(".archiveItem").click();
+  await page.getByText("Cesta", { exact: true }).waitFor();
   console.log("Mobile OK");
 } finally {
   await browser.close();

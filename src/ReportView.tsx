@@ -4,6 +4,8 @@ import { type Report, result, summaryText, rule, dateLabel } from "./report";
 import { poster } from "./poster";
 import { Button } from "./ui/button";
 import "./report.css";
+import { rules } from "./format";
+import { orders } from "./prizes";
 
 export function ReportView({
   report: r,
@@ -56,7 +58,10 @@ export function ReportView({
         </small>
         <h2>
           <Trophy />
-          {winners.map((p) => p.name).join(" • ") || "Sem vitória confirmada"}
+          {winners.map((p) => p.name).join(" • ") ||
+            (r.gifts?.length
+              ? "Principal sem ganhador"
+              : "Sem vitória confirmada")}
         </h2>
         <div>
           {rule(r)} · {dateLabel(r)}
@@ -77,6 +82,28 @@ export function ReportView({
           ))}
         </div>
       </div>
+      {!!r.gifts?.length && (
+        <section className="gifts">
+          <h3>Brindes da rodada</h3>
+          {r.order && r.gifts.length > 1 && <p>{orders[r.order]}</p>}
+          {r.gifts.map((a) => (
+            <div className="giftItem" key={a.id}>
+              <div>
+                <div>
+                  <b>{a.name}</b>
+                  <span>
+                    {a.id ? "Extra " + a.id : "Principal"} · {rules[a.rule]}
+                  </span>
+                </div>
+              </div>
+              <strong>
+                {a.winner ? a.winner + " · " + a.at + "ª bola" : "Sem ganhador"}
+              </strong>
+            </div>
+          ))}
+          <h3>Disputa pelo principal</h3>
+        </section>
+      )}
       {r.rows.map((p) => (
         <div className="standing" key={p.name}>
           <div className="row">

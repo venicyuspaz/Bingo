@@ -1,6 +1,9 @@
 export const rules = {
   line: "Linha, coluna ou diagonal",
   row: "Linha horizontal",
+  col: "Coluna vertical",
+  diagonal: "Diagonal",
+  straight: "Horizontal ou vertical",
   double: "Duas linhas horizontais",
   corners: "Quatro cantos",
   full: "Cartela cheia",
@@ -23,6 +26,14 @@ export const classic: Format = {
   rule: "line",
 };
 export const presets: Record<string, Format> = {
+  "60": {
+    balls: 60,
+    count: 20,
+    cols: 5,
+    free: false,
+    layout: "bands",
+    rule: "full",
+  },
   "75": classic,
   "80": {
     balls: 80,
@@ -68,6 +79,8 @@ export function available(f: Format): Rule[] {
   return [
     ...(rows === f.cols ? ["line" as const] : []),
     "row",
+    ...(rows >= 2 ? ["col" as const, "straight" as const] : []),
+    ...(rows === f.cols ? ["diagonal" as const] : []),
     ...(rows >= 2 ? ["corners" as const] : []),
     "full",
   ];
@@ -135,12 +148,16 @@ export function patterns(f: Format) {
     return horizontal.map((_, i) =>
       horizontal.filter((_, j) => j !== i).flat(),
     );
-  return [
-    ...horizontal,
-    ...seq(w).map((c) => seq(rows).map((r) => r * w + c)),
+  const vertical = seq(w).map((c) => seq(rows).map((r) => r * w + c));
+  if (f.rule === "col") return vertical;
+  if (f.rule === "straight") return [...horizontal, ...vertical];
+  const diagonals = [
     seq(w).map((i) => i * (w + 1)),
     seq(w).map((i) => (i + 1) * (w - 1)),
   ];
+  return f.rule === "diagonal"
+    ? diagonals
+    : [...horizontal, ...vertical, ...diagonals];
 }
 export const description = (f: Format) =>
   f.balls +

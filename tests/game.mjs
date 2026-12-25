@@ -1,6 +1,56 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { demo, valid, progress, toggle } from "../src/game.ts";
+import { openPrizes, canAward, readPlan } from "../src/prizes.ts";
+test("brindes em sequência, duplicidade, principal e histórico", () => {
+  const f = presets[60],
+    card = example(f);
+  const me = { name: "Nina", card, marks: card };
+  const round = {
+    ...start(false, true),
+    format: f,
+    draws: card,
+    plan: {
+      order: "before",
+      items: [
+        { name: "Cesta", rule: "full" },
+        { name: "Caneca", rule: "row" },
+        { name: "Livro", rule: "col" },
+      ],
+    },
+  };
+  assert.deepEqual(
+    openPrizes(round).map((a) => a.id),
+    [1],
+  );
+  assert.ok(
+    review(me, card.slice(0, 5), false, { ...f, rule: "row" }).left === 0,
+  );
+  assert.ok(
+    review(me, card.slice(0, 5), false, { ...f, rule: "col" }).left > 0,
+  );
+  assert.deepEqual(
+    readPlan(encodeURIComponent(JSON.stringify(round.plan)), f),
+    round.plan,
+  );
+  round.claims.push({ ...me, status: "Confirmado", prize: 1, at: 5 });
+  assert.ok(!canAward(round, 1));
+  assert.ok(canAward(round, 2));
+  assert.equal(summarize(round, me, 1).rows[0].at, undefined);
+  round.plan.order = "after";
+  assert.ok(canAward(round, 0));
+  assert.ok(!canAward(round, 2));
+  round.plan.order = "parallel";
+  assert.deepEqual(
+    openPrizes(round).map((a) => a.id),
+    [0, 2],
+  );
+  round.claims.push({ ...me, status: "Confirmado", prize: 0, at: 20 });
+  const report = summarize(round, me, 1);
+  assert.equal(report.rows[0].at, 20);
+  assert.match(summaryText(report), /Caneca · Linha horizontal — Nina/);
+  assert.match(summaryText(report), /Livro · Coluna vertical — Sem ganhador/);
+});
 import {
   presets,
   example,

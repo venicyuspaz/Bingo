@@ -1,5 +1,6 @@
 import { patterns, ballLabel, classic, rules } from "./format.ts";
 import { formatOf, type Round, type Player } from "./round.ts";
+import { awards, orders } from "./prizes.ts";
 
 export function summarize(round: Round, me: Player, number: number) {
   const { draws, claims, full } = round;
@@ -14,7 +15,10 @@ export function summarize(round: Round, me: Player, number: number) {
         .map((set) => set.filter((n) => n && !draws.includes(n)))
         .sort((a, b) => a.length - b.length)[0];
       const at = claims.find(
-        (c) => c.name === name && c.status === "Confirmado",
+        (c) =>
+          c.name === name &&
+          c.status === "Confirmado" &&
+          (!round.plan || c.prize === 0),
       )?.at;
       return {
         name,
@@ -30,6 +34,8 @@ export function summarize(round: Round, me: Player, number: number) {
         b.hits - a.hits,
     );
   return {
+    gifts: awards(round),
+    order: round.plan?.order,
     number,
     format,
     rows,
@@ -39,6 +45,17 @@ export function summarize(round: Round, me: Player, number: number) {
   };
 }
 export type Report = ReturnType<typeof summarize>;
+export function awardText(a: Report["gifts"][number]) {
+  return (
+    (a.id === 0 ? "Principal" : "Extra " + a.id) +
+    " · " +
+    a.name +
+    " · " +
+    rules[a.rule] +
+    " — " +
+    (a.winner ? a.winner + " (" + a.at + "ª bola)" : "Sem ganhador")
+  );
+}
 export type Row = Report["rows"][number];
 export function result(row: Row, format = classic) {
   if (row.at) return "Vitória confirmada na " + row.at + "ª bola";
@@ -62,6 +79,9 @@ export function summaryText(r: Report) {
   return [
     "Bingo • Rodada " + r.number + " • " + dateLabel(r),
     rule(r) + " • " + r.count + " bolas",
+    ...(r.gifts?.length
+      ? [orders[r.order ?? "parallel"], ...r.gifts.map(awardText)]
+      : []),
     ...r.rows.map(
       (row) => (row.at ? "🏆 " : "") + row.name + " — " + result(row, r.format),
     ),

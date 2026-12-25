@@ -2,7 +2,15 @@
 
 ## Formato do grupo
 
-Em **Entrar no grupo → Criar novo grupo**, escolha 75 bolas (5 × 5, com ou sem centro livre), 80 bolas (4 × 4), 90 bolas (3 × 9, cinco números por linha) ou **Personalizar**. O protótipo permite de 1 a 999 bolas, 1 a 100 números por cartela e 1 a 10 colunas. Ajuste as faixas de numeração e escolha a condição de vitória. No modelo de 90 bolas, use uma linha, duas linhas ou cartela cheia. Cada rodada tem um único objetivo.
+Em **Entrar no grupo → Criar novo grupo**, escolha 60 bolas (4 × 5 como sugestão amadora), 75 bolas (5 × 5, com ou sem centro livre), 80 bolas (4 × 4), 90 bolas (3 × 9, cinco números por linha) ou **Personalizar**. O protótipo permite de 1 a 999 bolas, 1 a 100 números por cartela e 1 a 10 colunas. Ajuste as faixas de numeração e escolha a condição de vitória. No modelo de 90 bolas, use uma linha, duas linhas ou cartela cheia. Cada grupo pode ter várias rodadas.
+
+## Brindes
+
+Escolha **Cadastrar brindes** ao criar o grupo ou **Configurar jogada e brindes** antes do primeiro sorteio. Nomeie o principal de cartela cheia. Para cada extra, cadastre o nome e escolha o padrão. Os objetivos podem abrir juntos, em ordem de cadastro antes do principal ou depois dele. A confirmação libera a próxima etapa e preserva as marcas. A mesma pessoa pode ganhar novamente. Cada item tem um ganhador, definido pelo primeiro pedido válido confirmado pelo organizador.
+
+O link de convite inclui os nomes dos brindes e as regras. Compartilhe apenas informações destinadas aos participantes. Em **Gritar bingo!**, escolha o prêmio. Ao finalizar, o relatório lista também os itens sem ganhador. Em **Nova rodada**, ajuste a lista antes de iniciar.
+
+[Exemplo de relatório com brindes](https://venicyuspaz.github.io/Bingo/brindes.png)
 
 O convite carrega as regras no primeiro acesso. Em outro navegador, use o link completo. O código sozinho recupera grupos locais ou cria uma simulação de 75 bolas. As marcações, decisões e alterações de regra posteriores continuam locais.
 
@@ -36,4 +44,5 @@ Use Node 24, npm ci e npm run dev. Rode npm test para as regras, npm run build p
 - src/CardEditor.tsx permite conferir a foto e cadastrar os números.
 - src/ui/button.tsx adapta o [Button do shadcn/ui](https://ui.shadcn.com/docs/components/button).
 - public reúne ícones, manifesto e service worker.
+
 

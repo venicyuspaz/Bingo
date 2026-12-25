@@ -6,10 +6,12 @@ export type Player = {
   marks: number[];
 };
 export type Claim = Player & {
+  prize?: number;
   at: number;
   status: "Em análise" | "Confirmado" | "Recusado";
 };
 export type Round = {
+  plan?: import("./prizes.ts").Plan;
   closed?: boolean;
   format?: Format;
   draws: number[];
@@ -44,8 +46,8 @@ export function review(
     valid: remaining(correct) === 0 && wrong.length === 0,
   };
 }
-export function claim(player: Player, draws: number[]): Claim {
-  return { ...player, at: draws.length, status: "Em análise" };
+export function claim(player: Player, draws: number[], prize?: number): Claim {
+  return { ...player, prize, at: draws.length, status: "Em análise" };
 }
 export function start(sample = false, full = false): Round {
   if (!sample) return { draws: [], full, players: [], claims: [] };

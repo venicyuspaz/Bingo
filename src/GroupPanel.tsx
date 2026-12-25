@@ -1,4 +1,6 @@
 import { Settings } from "./Settings";
+import { PrizeEditor } from "./PrizePanel";
+import { planError, readPlan, type Plan } from "./prizes";
 import {
   classic,
   problem,
@@ -12,6 +14,7 @@ import { Copy, LogIn, Users } from "lucide-react";
 import { Button } from "./ui/button";
 import { codePattern, createGroup, joinGroup, type Game } from "./groups";
 type Props = {
+  currentPlan?: Plan;
   code: string;
   current: Format;
   invite: string;
@@ -20,6 +23,7 @@ type Props = {
   leave: () => void;
 };
 export function GroupPanel({
+  currentPlan,
   current,
   code,
   invite,
@@ -31,6 +35,8 @@ export function GroupPanel({
     invite ? "join" : code ? "info" : "join",
   );
   const [format, changeFormat] = useState(classic);
+  const [plan, setPlan] = useState<Plan>();
+  const active: Format = plan ? { ...format, rule: "full" } : format;
   const invited = invite
     ? decode(new URLSearchParams(location.search).get("format"))
     : undefined;
@@ -45,11 +51,17 @@ export function GroupPanel({
     "?format=" +
     encode(current) +
     "#" +
-    code;
+    code +
+    (currentPlan ? "~" + encodeURIComponent(JSON.stringify(currentPlan)) : "");
   const clean = name.trim().replace(/\s+/g, " ").normalize();
-  const ready = !!clean && (create ? !problem(format) : codePattern.test(id));
+  const ready =
+    !!clean &&
+    (create
+      ? !problem(active) && !planError(plan, active)
+      : codePattern.test(id));
   function change(next: "create" | "join") {
     changeFormat(classic);
+    setPlan(undefined);
     modeTo(next);
     setError("");
     setName("");
@@ -103,8 +115,19 @@ export function GroupPanel({
             if (!ready) return;
 
             const result = create
-              ? createGroup(clean, format)
+              ? createGroup(clean, active)
               : joinGroup(id, clean, id === invite ? invited : undefined);
+            if (create) result.game.round.plan = plan;
+            else if (
+              id === invite &&
+              invited?.rule === "full" &&
+              !localStorage.getItem("bingo:" + id)
+            ) {
+              result.game.round.plan = readPlan(
+                location.hash.slice(8),
+                invited,
+              );
+            }
             enter(result.code, result.game, create);
           }}
         >
@@ -142,7 +165,12 @@ export function GroupPanel({
             </p>
           )}
           {create ? (
-            <Settings value={format} change={changeFormat} />
+            <>
+              <Settings value={active} prizes={!!plan} change={changeFormat} />
+              {!problem(active) && (
+                <PrizeEditor plan={plan} format={active} change={setPlan} />
+              )}
+            </>
           ) : invited && id === invite ? (
             <p>{description(invited)}</p>
           ) : null}
