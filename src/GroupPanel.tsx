@@ -1,6 +1,7 @@
+import { requestEntry, type Admission } from "./admission";
 import { Settings } from "./Settings";
 import { PrizeEditor } from "./PrizePanel";
-import { planError, readPlan, type Plan } from "./prizes";
+import { planError, type Plan } from "./prizes";
 import {
   classic,
   problem,
@@ -12,8 +13,9 @@ import {
 import { useState } from "react";
 import { Copy, LogIn } from "lucide-react";
 import { Button } from "./ui/button";
-import { codePattern, createGroup, joinGroup, read, type Game } from "./groups";
+import { codePattern, createGroup, read, type Game } from "./groups";
 type Props = {
+  wait: (t: Admission) => void;
   currentPlan?: Plan;
   code: string;
   current: Format;
@@ -24,6 +26,7 @@ type Props = {
   close: () => void;
 };
 export function GroupPanel({
+  wait,
   currentPlan,
   current,
   code,
@@ -97,8 +100,8 @@ export function GroupPanel({
             {copied ? "Link copiado" : "Copiar convite"}
           </Button>
           <p>
-            O convite leva o código e as regras. Em outro aparelho, use o link
-            para carregar o formato.
+            O código já vai no link. Para testar, abra o convite em outra aba
+            deste navegador e aprove a entrada no painel.
           </p>
           <Button onClick={close}>
             <LogIn />
@@ -112,21 +115,17 @@ export function GroupPanel({
             e.preventDefault();
             if (!ready) return;
 
-            const result = create
-              ? createGroup(clean, active)
-              : joinGroup(id, clean, id === invite ? invited : undefined);
-            if (create) result.game.round.plan = plan;
-            else if (
-              id === invite &&
-              invited?.rule === "full" &&
-              !localStorage.getItem("bingo:" + id)
-            ) {
-              result.game.round.plan = readPlan(
-                location.hash.slice(8),
-                invited,
-              );
+            if (create) {
+              const result = createGroup(clean, active);
+              result.game.round.plan = plan;
+              enter(result.code, result.game, true);
+              return;
             }
-            enter(result.code, result.game, create);
+            try {
+              wait(requestEntry(id, clean));
+            } catch (err) {
+              setError((err as Error).message);
+            }
           }}
         >
           {!create && (
@@ -135,6 +134,8 @@ export function GroupPanel({
               <input
                 required
                 value={id}
+                readOnly={!!invite}
+                className={invite ? "fixedCode" : ""}
                 maxLength={6}
                 autoCapitalize="characters"
                 placeholder="Ex. ABC123"
@@ -146,6 +147,7 @@ export function GroupPanel({
             Seu nome
             <input
               required
+              autoFocus={!!invite}
               maxLength={24}
               placeholder={
                 create
@@ -158,8 +160,8 @@ export function GroupPanel({
           </label>
           {!create && (
             <p>
-              Use um nome diferente para cada participante. Repetir o nome
-              retoma a mesma cartela.
+              O administrador precisa aprovar sua entrada. Repetir o nome
+              recupera a cartela após a aprovação.
             </p>
           )}
           {create ? (
@@ -174,7 +176,7 @@ export function GroupPanel({
           ) : null}
           <Button disabled={!ready}>
             <LogIn />
-            {create ? "Criar grupo" : "Entrar no grupo"}
+            {create ? "Criar grupo" : "Solicitar entrada"}
           </Button>
         </form>
       )}

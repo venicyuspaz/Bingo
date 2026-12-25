@@ -1,3 +1,5 @@
+import { Requests, Lobby } from "./AdmissionPanel";
+import { lookup, approved, saveTicket, type Admission } from "./admission";
 import { Home } from "./Home";
 import { switchPlayer } from "./groups";
 import { shape, rules, grid } from "./format";
@@ -36,11 +38,17 @@ const session = history.state?.bingo;
 const initial =
   !invitation() &&
   session?.code &&
+  (session.host || approved(session.ticket)) &&
   codePattern.test(session.code) &&
   localStorage.getItem("bingo:" + session.code)
     ? session.code
     : "";
 function App() {
+  const [ticket, setTicket] = useState<Admission | null>(() =>
+    !initial && !invitation() && session?.ticket
+      ? lookup(session.ticket)
+      : null,
+  );
   const [code, setCode] = useState<string>(initial);
   const [game, setLocal] = useState<Game>(() => {
     const g = read(initial);
@@ -112,12 +120,24 @@ function App() {
       history.replaceState(null, "", location.pathname);
     }
   }, [panel]);
-  function enter(id: string, next: Game, created: boolean) {
+  function enter(
+    id: string,
+    next: Game,
+    created: boolean,
+    accepted?: Admission,
+  ) {
+    if (!created && !approved(accepted)) return;
+    setTicket(null);
     const fresh = !localStorage.getItem("bingo:" + id);
     localStorage.setItem("bingo:" + id, JSON.stringify(next));
     history.replaceState(
       {
-        bingo: { code: id, host: created, player: created ? null : next.name },
+        bingo: {
+          code: id,
+          host: created,
+          ticket: accepted,
+          player: created ? null : next.name,
+        },
       },
       "",
       location.pathname,
@@ -129,7 +149,39 @@ function App() {
     setPanel(created && fresh ? "info" : null);
     window.scrollTo(0, 0);
   }
+  function wait(t: Admission) {
+    history.replaceState(
+      { bingo: { ticket: t, code: t.code, player: t.name } },
+      "",
+      location.pathname,
+    );
+    setCode("");
+    setHost(false);
+    setInvite("");
+    setPanel(null);
+    setTicket(t);
+  }
+  useEffect(() => {
+    if (!ticket || ticket.status !== "pending") return;
+    const current = ticket;
+    function syncEntry() {
+      const next = lookup(current);
+      if (next?.status === "approved") {
+        enter(next.code, switchPlayer(read(next.code), next.name), false, next);
+      } else if (next?.status === "declined") setTicket(next);
+    }
+    window.addEventListener("storage", syncEntry);
+    window.addEventListener("pageshow", syncEntry);
+    syncEntry();
+    return () => {
+      window.removeEventListener("storage", syncEntry);
+      window.removeEventListener("pageshow", syncEntry);
+    };
+  }, [ticket]);
   function home() {
+    if (ticket && lookup(ticket)?.status === "pending")
+      saveTicket({ ...ticket, status: "cancelled" });
+    setTicket(null);
     history.replaceState(null, "", location.pathname);
     setPanel(null);
     setCode("");
@@ -143,7 +195,9 @@ function App() {
 
   return (
     <main>
-      {!code ? (
+      {ticket ? (
+        <Lobby ticket={ticket} exit={home} />
+      ) : !code ? (
         <Home choose={setPanel} />
       ) : (
         <>
@@ -173,36 +227,39 @@ function App() {
             )}
           </div>
           {host ? (
-            <Organizer
-              key={code}
-              round={round}
+            <>
+              <Requests key={"entry" + code} code={code} save={setGame} />
+              <Organizer
+                key={code}
+                round={round}
 
-              me={me}
-              update={update}
-              reports={game.reports ?? []}
-              finish={(report) =>
-                setGame({
-                  ...game,
-                  reports: [report, ...(game.reports ?? [])],
-                  round: { ...round, closed: true },
-                })
-              }
-              reset={(mode, plan) => {
-                const full = mode === "full";
-                const format = { ...f, rule: mode };
-                setGame({
-                  ...game,
-                  round: {
-                    ...start(false, full),
-                    format,
-                    plan,
-                    players: round.players.map((p) => ({ ...p, marks: [] })),
-                  },
-                  marks: [],
-                });
-                window.scrollTo(0, 0);
-              }}
-            />
+                me={me}
+                update={update}
+                reports={game.reports ?? []}
+                finish={(report) =>
+                  setGame({
+                    ...game,
+                    reports: [report, ...(game.reports ?? [])],
+                    round: { ...round, closed: true },
+                  })
+                }
+                reset={(mode, plan) => {
+                  const full = mode === "full";
+                  const format = { ...f, rule: mode };
+                  setGame({
+                    ...game,
+                    round: {
+                      ...start(false, full),
+                      format,
+                      plan,
+                      players: round.players.map((p) => ({ ...p, marks: [] })),
+                    },
+                    marks: [],
+                  });
+                  window.scrollTo(0, 0);
+                }}
+              />
+            </>
           ) : round.closed && game.reports?.length ? (
             <>
               <ReportView report={game.reports[0]} />
@@ -402,6 +459,7 @@ function App() {
           panel === "create" ||
           (panel === "info" && host)) && (
           <GroupPanel
+            wait={wait}
             currentPlan={round.plan}
             current={f}
             key={code + ":" + invite}

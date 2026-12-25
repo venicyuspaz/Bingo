@@ -1,4 +1,4 @@
-import { classic, example, type Format } from "./format";
+import { classic, example } from "./format";
 import { demo } from "./game";
 import { start, type Round, type Player } from "./round";
 export type Game = Player & {
@@ -61,28 +61,4 @@ export function createGroup(name: string, format = classic) {
       round: { ...start(false, format.rule === "full"), format },
     },
   };
-}
-export function joinGroup(code: string, name: string, format?: Format) {
-  const game = read(code);
-  if (format && !localStorage.getItem("bingo:" + code)) {
-    game.card = example(format);
-    game.round = { ...start(false, format.rule === "full"), format };
-  }
-  if (!game.owner && !game.named) {
-    return {
-      code,
-      game: {
-        ...game,
-        name,
-        named: true,
-        round: {
-          ...game.round,
-          claims: game.round.claims.map((c) =>
-            c.name === "Você" ? { ...c, name } : c,
-          ),
-        },
-      },
-    };
-  }
-  return { code, game: switchPlayer(game, name) };
 }

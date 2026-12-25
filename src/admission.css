@@ -1,0 +1,50 @@
+.entries h3,
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.entries h3 {
+  color: #4e39bd;
+}
+.entry {
+  border-top: 1px solid #ececf5;
+  margin-top: 12px;
+  padding-top: 12px;
+  flex-wrap: wrap;
+}
+.entry b {
+  flex: 1;
+  overflow-wrap: anywhere;
+  min-width: 64px;
+}
+.entry button {
+  font-size: 13px;
+  color: #af2242;
+  gap: 4px;
+  padding: 11px 6px;
+}
+.entry button:last-child {
+  background: #087159;
+  color: white;
+  border-radius: 12px;
+  padding-inline: 12px;
+}
+.lobby {
+  margin-top: 14vh;
+  padding: 30px 20px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.lobby .startIcon {
+  margin: auto;
+}
+.lobby button {
+  margin: 18px auto 0;
+  height: 44px;
+}
+.groups .fixedCode {
+  letter-spacing: 0.22em;
+  font-weight: 800 !important;
+  color: #4e39bd;
+}

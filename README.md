@@ -14,7 +14,7 @@ O link de convite inclui os nomes dos brindes e as regras. Compartilhe apenas in
 
 [Exemplo de relatório com brindes](https://venicyuspaz.github.io/Bingo/brindes.png)
 
-O convite carrega as regras no primeiro acesso. Em outro navegador, use o link completo. O código sozinho recupera grupos locais ou cria uma simulação de 75 bolas. As marcações, decisões e alterações de regra posteriores continuam locais.
+O convite preenche o código do grupo. O jogador informa o nome e solicita entrada. O administrador aprova ou recusa no painel. O pedido pode ser cancelado pelo jogador. O protótipo exige que o grupo tenha sido criado no mesmo navegador e perfil. Um código desconhecido não abre uma partida.
 
 ## Relatórios
 
@@ -24,7 +24,7 @@ No painel do organizador, resolva os pedidos e toque em **Finalizar rodada**. Re
 
 ## Conferência da rodada
 
-O início mostra apenas **Entrar como jogador** e **Criar grupo**. Quem entra com nome e código recebe uma cartela. Quem cria o grupo recebe o convite e abre o painel administrativo. Para retomar um grupo salvo neste navegador, abra **Criar grupo** e expanda **Retomar grupo criado neste navegador**.
+O início mostra apenas **Entrar como jogador** e **Criar grupo**. Quem entra com nome e código recebe uma cartela após aprovação. Quem cria o grupo recebe o convite e abre o painel administrativo. Para retomar um grupo salvo neste navegador, abra **Criar grupo** e expanda **Retomar grupo criado neste navegador**.
 
 Para testar os perfis, abra o convite em outra aba do mesmo navegador. Cadastre a cartela antes do primeiro sorteio. O jogador pode usar a foto como referência para digitar os números. O pedido de bingo registra a cartela, as marcações e a posição no sorteio. Confira o pedido na aba do administrador. Os dados ficam locais, sem autenticação de servidor ou sincronização entre aparelhos.
 
@@ -40,6 +40,7 @@ Use Node 24, npm ci e npm run dev. Rode npm test para as regras, npm run build p
 - src/CardEditor.tsx permite conferir a foto e cadastrar os números.
 - src/ui/button.tsx adapta o [Button do shadcn/ui](https://ui.shadcn.com/docs/components/button).
 - public reúne ícones, manifesto e service worker.
+
 
 
 

@@ -44,30 +44,15 @@ try {
   await page.getByLabel("Código do grupo").fill("abc123");
   await name.fill("  ");
   assert.ok(
-    await dialog.getByRole("button", { name: "Entrar no grupo" }).isDisabled(),
+    await dialog
+      .getByRole("button", { name: "Solicitar entrada" })
+      .isDisabled(),
   );
   await name.fill("Bia");
-  await click("Entrar no grupo");
-  await page.getByText("Jogador · Bia").waitFor();
-  assert.equal(await page.locator(".host").count(), 0);
-  await click("Usar foto");
-  await page.locator("[type=file]").setInputFiles("public/192.png");
-  await page.locator("dialog img").waitFor();
-  const inputs = page.locator(".edit input");
-  const { demo } = await import("../src/game.ts");
-  for (const [i, n] of demo.filter(Boolean).entries())
-    await inputs.nth(i).fill(String(n));
-  await click("Usar esta cartela e zerar marcas");
-  await click("3");
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
-  });
-  await page.reload();
-  await page.context().setOffline(true);
-  await page.reload();
-  await page.getByText("1 de 24 marcados").waitFor();
-  await page.context().setOffline(false);
-  await click("Início");
+  await click("Solicitar entrada");
+  await page.getByText(/Grupo não encontrado/).waitFor();
+  assert.equal(await page.locator(".board").count(), 0);
+  await click("Fechar");
   await home();
   await click("Criar grupo");
   await name.fill("Lia");
@@ -102,16 +87,50 @@ try {
     assert.equal(await tab.getByLabel("Código do grupo").inputValue(), code);
     await tab.getByLabel("Seu nome").fill("Nina");
     await tab
-      .getByRole("button", { name: "Entrar no grupo", exact: true })
+      .getByRole("button", { name: "Solicitar entrada", exact: true })
       .click();
-    await tab.getByText("Caneca", { exact: true }).waitFor();
-    assert.equal(await tab.locator(".host,.roles").count(), 0);
+    assert.ok(
+      await tab.getByLabel("Código do grupo").evaluate((el) => el.readOnly),
+    );
   };
   const guest = await browser.newPage();
   await join(guest);
+  await guest.getByText(/Grupo não encontrado/).waitFor();
+  assert.equal(await guest.locator(".board").count(), 0);
   await guest.close();
-  const player = await page.context().newPage();
-  await join(player);
+  const player = await context.newPage();
+  const ask = async () => {
+    await player.goto(url);
+    await player.getByLabel("Seu nome").fill("Nina");
+    await player.getByRole("button", { name: "Solicitar entrada" }).click();
+    await player.getByText("Aguardando aprovação").waitFor();
+    assert.equal(await player.locator(".board,.host").count(), 0);
+    await page.getByText("Pedidos de entrada · 1").waitFor();
+    await page.getByText("Jogadores · 0").waitFor();
+  };
+  await ask();
+  await player.reload();
+  await player.getByText("Aguardando aprovação").waitFor();
+  await click("Recusar");
+  await player.getByText("Entrada recusada").waitFor();
+  assert.equal(await player.locator(".board").count(), 0);
+  await player.getByText("Voltar ao início").click();
+  await ask();
+  await player.getByText("Cancelar pedido").click();
+  await page.getByText("Pedidos de entrada · 1").waitFor({ state: "hidden" });
+  await ask();
+  await click("Aprovar");
+  await player.getByText("Caneca", { exact: true }).waitFor();
+  await player.reload();
+  await player.getByText("Jogador · Nina").waitFor();
+  assert.equal(await player.locator(".host,.roles").count(), 0);
+  await player.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
+  await player.reload();
+  await player.getByText("0 de 4 marcados").waitFor();
+  await context.setOffline(false);
   const play = (n) =>
     player.getByRole("button", { name: n, exact: true }).click();
   await page.getByText("Jogadores · 1").waitFor();
