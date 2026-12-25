@@ -6,6 +6,7 @@ export type Game = Player & {
   example: boolean;
   round: Round;
   owner?: string;
+  groupName?: string;
   named?: boolean;
 };
 export const codePattern = /^[A-Z0-9]{6}$/;
@@ -46,7 +47,7 @@ export function switchPlayer(game: Game, name: string): Game {
   };
 }
 
-export function createGroup(name: string, format = classic) {
+export function createGroup(name: string, format = classic, groupName = "") {
   let code = "";
   do {
     code = crypto.randomUUID().slice(0, 6).toUpperCase();
@@ -57,6 +58,7 @@ export function createGroup(name: string, format = classic) {
       ...read(code),
       name: "",
       owner: name,
+      groupName: groupName.trim().replace(/\s+/g, " ").normalize() || undefined,
       card: example(format),
       round: { ...start(false, format.rule === "full"), format },
     },

@@ -56,6 +56,10 @@ try {
   await home();
   await click("Criar grupo");
   await name.fill("Lia");
+  const title = "Família Paz & Amigos";
+  await page
+    .getByLabel("Nome do grupo (opcional)")
+    .fill("  Família  Paz & Amigos ");
   await click("Personalizar");
   await page.getByLabel("Bolas na gaiola").fill("10");
   await page
@@ -79,10 +83,11 @@ try {
   await home();
   await click("Criar grupo");
   await page.getByText("Retomar grupo criado neste navegador").click();
-  await click("Grupo " + code + " · Lia");
+  await click(title + " · " + code + " · Lia");
   await page.getByText("Administrador · Lia").waitFor();
   const join = async (tab) => {
     await tab.goto(url);
+    await tab.getByRole("heading", { name: title }).waitFor();
     await tab.getByLabel("Código do grupo").waitFor();
     assert.equal(await tab.getByLabel("Código do grupo").inputValue(), code);
     await tab.getByLabel("Seu nome").fill("Nina");
@@ -104,6 +109,7 @@ try {
     await player.getByLabel("Seu nome").fill("Nina");
     await player.getByRole("button", { name: "Solicitar entrada" }).click();
     await player.getByText("Aguardando aprovação").waitFor();
+    await player.getByRole("heading", { name: title }).waitFor();
     assert.equal(await player.locator(".board,.host").count(), 0);
     await page.getByText("Pedidos de entrada · 1").waitFor();
     await page.getByText("Jogadores · 0").waitFor();
@@ -123,6 +129,7 @@ try {
   await player.getByText("Caneca", { exact: true }).waitFor();
   await player.reload();
   await player.getByText("Jogador · Nina").waitFor();
+  await player.getByRole("heading", { name: title }).waitFor();
   assert.equal(await player.locator(".host,.roles").count(), 0);
   await player.evaluate(async () => {
     await navigator.serviceWorker.ready;
@@ -166,6 +173,7 @@ try {
   await click("Finalizar rodada");
   await click("Encerrar e salvar relatório");
   await player.getByText("Nina · 4ª bola").waitFor();
+  await player.locator(".report").getByText(title, { exact: true }).waitFor();
   assert.equal(
     await player.getByText("Abrir painel do organizador").count(),
     0,

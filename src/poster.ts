@@ -46,7 +46,14 @@ export async function poster(r: Report) {
   bg.addColorStop(1, "#5437ba");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 800, height);
-  text("BINGO     /     RODADA " + r.number, 48, 70, 24, green);
+  text(
+    "BINGO     /     RODADA " + r.number,
+    48,
+    r.groupName ? 40 : 70,
+    24,
+    green,
+  );
+  if (r.groupName) text(r.groupName, 48, 78, 29, "white", 480);
   text("Fim de jogo!", 45, 161, 75, "white", 495);
   text(rule(r), 48, 215, 28, "white");
   const wins = r.gifts?.length

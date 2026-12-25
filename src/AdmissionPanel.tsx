@@ -76,6 +76,7 @@ export function Lobby({
   const pending = ticket.status === "pending";
   return (
     <article className="lobby">
+      {read(ticket.code).groupName && <h3>{read(ticket.code).groupName}</h3>}
       <div className="startIcon">{pending ? <Hourglass /> : <X />}</div>
       <p>
         Grupo {ticket.code} · {ticket.name}

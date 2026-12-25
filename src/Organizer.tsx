@@ -24,6 +24,7 @@ import {
 } from "./prizes";
 
 type Props = {
+  groupName?: string;
   reports: Report[];
   finish: (r: Report) => void;
   round: Round;
@@ -32,6 +33,7 @@ type Props = {
   reset: (mode: Rule, plan?: Plan) => void;
 };
 export function Organizer({
+  groupName,
   round,
   me,
   update,
@@ -478,7 +480,9 @@ export function Organizer({
                 className="finish"
                 disabled={!!pending.length}
                 onClick={() => {
-                  showPreview(summarize(round, me, reports.length + 1));
+                  showPreview(
+                    summarize(round, me, reports.length + 1, groupName),
+                  );
                   window.scrollTo(0, 0);
                 }}
               >

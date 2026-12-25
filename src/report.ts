@@ -2,7 +2,12 @@ import { patterns, ballLabel, classic, rules } from "./format.ts";
 import { formatOf, type Round, type Player } from "./round.ts";
 import { awards, orders } from "./prizes.ts";
 
-export function summarize(round: Round, me: Player, number: number) {
+export function summarize(
+  round: Round,
+  me: Player,
+  number: number,
+  groupName?: string,
+) {
   const { draws, claims, full } = round;
   const format = formatOf(round);
   const lines = patterns(format);
@@ -38,6 +43,7 @@ export function summarize(round: Round, me: Player, number: number) {
     gifts: awards(round),
     order: round.plan?.order,
     number,
+    groupName,
     format,
     rows,
     full,
@@ -78,7 +84,7 @@ export const rule = (r: Report) =>
   r.full ? "Cartela cheia" : rules[r.format?.rule ?? "line"];
 export function summaryText(r: Report) {
   return [
-    "Bingo • Rodada " + r.number + " • " + dateLabel(r),
+    (r.groupName || "Bingo") + " • Rodada " + r.number + " • " + dateLabel(r),
     rule(r) + " • " + r.count + " bolas",
     ...(r.gifts?.length
       ? [orders[r.order ?? "parallel"], ...r.gifts.map(awardText)]

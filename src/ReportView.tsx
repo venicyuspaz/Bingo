@@ -53,6 +53,7 @@ export function ReportView({
   return (
     <article className="report">
       <div className="ribbon">
+        {r.groupName && <h3>{r.groupName}</h3>}
         <small>
           {preview ? "PRÉVIA" : "RESULTADO"} · RODADA {r.number}
         </small>

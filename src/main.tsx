@@ -31,7 +31,7 @@ import { GroupPanel } from "./GroupPanel";
 import { read, codePattern, type Game } from "./groups";
 type Panel = "create" | "join" | "info" | "card" | "reset" | "prize" | null;
 function invitation() {
-  const id = location.hash.slice(1).split("~")[0].toUpperCase();
+  const id = location.hash.slice(1).split(/[~&]/)[0].toUpperCase();
   return codePattern.test(id) ? id : "";
 }
 const session = history.state?.bingo;
@@ -211,6 +211,9 @@ function App() {
               Início
             </button>
           </header>
+          {game.groupName && (
+            <h2 className="mt-4 wrap-anywhere">{game.groupName}</h2>
+          )}
           <div className="gameTitle">
             <b>
               {host
@@ -230,6 +233,7 @@ function App() {
             <>
               <Requests key={"entry" + code} code={code} save={setGame} />
               <Organizer
+                groupName={game.groupName}
                 key={code}
                 round={round}
 
@@ -459,6 +463,7 @@ function App() {
           panel === "create" ||
           (panel === "info" && host)) && (
           <GroupPanel
+            groupName={game.groupName}
             wait={wait}
             currentPlan={round.plan}
             current={f}

@@ -15,6 +15,7 @@ import { Copy, LogIn } from "lucide-react";
 import { Button } from "./ui/button";
 import { codePattern, createGroup, read, type Game } from "./groups";
 type Props = {
+  groupName?: string;
   wait: (t: Admission) => void;
   currentPlan?: Plan;
   code: string;
@@ -26,6 +27,7 @@ type Props = {
   close: () => void;
 };
 export function GroupPanel({
+  groupName,
   wait,
   currentPlan,
   current,
@@ -44,6 +46,15 @@ export function GroupPanel({
     : undefined;
   const [id, setId] = useState(invite);
   const [name, setName] = useState("");
+  const [title, setTitle] = useState("");
+  const localTitle = codePattern.test(id) ? read(id).groupName : undefined;
+  const invitedTitle =
+    localTitle ||
+    (invite
+      ? new URLSearchParams(location.hash.split("&")[1])
+          .get("grupo")
+          ?.slice(0, 48)
+      : "");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const create = mode === "create";
@@ -54,7 +65,10 @@ export function GroupPanel({
     encode(current) +
     "#" +
     code +
-    (currentPlan ? "~" + encodeURIComponent(JSON.stringify(currentPlan)) : "");
+    (currentPlan ? "~" + encodeURIComponent(JSON.stringify(currentPlan)) : "") +
+    (groupName
+      ? "&" + new URLSearchParams({ grupo: groupName }).toString()
+      : "");
   const clean = name.trim().replace(/\s+/g, " ").normalize();
   const ready =
     !!clean &&
@@ -71,13 +85,14 @@ export function GroupPanel({
     <section className="groups">
       <h2>
         {mode === "info"
-          ? "Grupo " + code
+          ? groupName || "Grupo " + code
           : create
             ? "Criar grupo"
-            : "Entrar no grupo"}
+            : invitedTitle || "Entrar no grupo"}
       </h2>
       {mode === "info" ? (
         <>
+          {groupName && <strong>Código do grupo · {code}</strong>}
           <p>{description(current)}</p>
           {owner && <p>Organizador · {owner}</p>}
           <input
@@ -116,7 +131,7 @@ export function GroupPanel({
             if (!ready) return;
 
             if (create) {
-              const result = createGroup(clean, active);
+              const result = createGroup(clean, active, title);
               result.game.round.plan = plan;
               enter(result.code, result.game, true);
               return;
@@ -128,6 +143,17 @@ export function GroupPanel({
             }
           }}
         >
+          {create && (
+            <label>
+              Nome do grupo (opcional)
+              <input
+                placeholder="Ex. Família Silva"
+                maxLength={48}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </label>
+          )}
           {!create && (
             <label>
               Código do grupo
@@ -194,7 +220,8 @@ export function GroupPanel({
               key={id}
               onClick={() => enter(id, read(id), true)}
             >
-              Grupo {id} · {read(id).owner}
+              {read(id).groupName ? read(id).groupName + " · " : "Grupo "}
+              {id} · {read(id).owner}
             </button>
           ))}
         </details>
