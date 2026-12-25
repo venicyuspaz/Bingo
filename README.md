@@ -6,6 +6,8 @@ Em **Entrar no grupo → Criar novo grupo**, escolha 60 bolas (4 × 5 como suges
 
 ## Brindes
 
+Ao adicionar um prêmio de linha, **Permitir ganhar em outra linha** vem ligado. Cada horizontal, vertical ou diagonal só vale uma vez por jogador, mesmo entre modalidades sobrepostas. Desligue para limitar cada pessoa a um único prêmio desse tipo por rodada. Cartela cheia, quatro cantos e a combinação de duas linhas seguem independentes. A regra vale para a rodada e a contagem zera na próxima.
+
 Escolha **Cadastrar brindes** ao criar o grupo ou **Configurar jogada e brindes** antes do primeiro sorteio. Nomeie o principal de cartela cheia. Para cada extra, cadastre o nome e escolha o padrão. Os objetivos podem abrir juntos, em ordem de cadastro antes do principal ou depois dele. A confirmação libera a próxima etapa e preserva as marcas. A mesma pessoa pode ganhar novamente. Cada item tem um ganhador, definido pelo primeiro pedido válido confirmado pelo organizador.
 
 O link de convite inclui os nomes dos brindes e as regras. Compartilhe apenas informações destinadas aos participantes. Em **Gritar bingo!**, escolha o prêmio. Ao finalizar, o relatório lista também os itens sem ganhador. Em **Nova rodada**, ajuste a lista antes de iniciar.

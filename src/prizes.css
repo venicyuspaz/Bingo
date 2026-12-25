@@ -98,3 +98,20 @@
 .giftField .row button {
   padding: 5px;
 }
+.gifts .repeatLines {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  padding: 12px 0;
+}
+.repeatLines span {
+  padding: 6px 14px;
+  background: #e3e5ef;
+  color: #343655;
+  border-radius: 20px;
+}
+.repeatLines[aria-checked="true"] span {
+  color: #075e48;
+  background: #bef2dd;
+}

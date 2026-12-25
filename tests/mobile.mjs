@@ -257,8 +257,38 @@ try {
   }
   await click("Nova rodada");
   await page.getByLabel("Brinde principal").fill("Mochila");
+  await click("Adicionar brinde extra");
+  await page.getByLabel("Brinde extra 2").fill("Livro");
+  const repeat = page.getByRole("switch", {
+    name: "Permitir ganhar em outra linha",
+  });
+  assert.equal(await repeat.getAttribute("aria-checked"), "true");
+  await repeat.click();
+  await page.getByLabel("Ordem dos prêmios").selectOption("parallel");
   await click("Iniciar do zero");
   await page.getByText("Mochila", { exact: true }).waitFor();
+  await page.reload();
+  await page.getByText("Um prêmio de linha por jogador").waitFor();
+  await click("Organizador");
+  for (const n of ["1", "2", "3", "4"]) {
+    await ball.fill(n);
+    await click("Registrar");
+  }
+  await click("Jogador");
+  for (const n of ["1", "2", "3", "4"]) await click(n);
+  await click("Gritar bingo!");
+  await page.locator(".prizePick").filter({ hasText: "Caneca" }).click();
+  await click("Organizador");
+  await check("Nina");
+  await click("Confirmar vitória");
+  await click("Jogador");
+  await page.getByText("Limite atingido").waitFor();
+  await click("Gritar bingo!");
+  assert.equal(await page.locator(".prizePick").count(), 1);
+  await page.locator(".prizePick").filter({ hasText: "Mochila" }).click();
+  await click("Organizador");
+  await check("Nina");
+  await click("Confirmar vitória");
   await click("Histórico de relatórios (1)");
   await page.locator(".archiveItem").click();
   await page.getByText("Cesta", { exact: true }).waitFor();

@@ -6,6 +6,7 @@ export type Player = {
   marks: number[];
 };
 export type Claim = Player & {
+  line?: string;
   prize?: number;
   at: number;
   status: "Em análise" | "Confirmado" | "Recusado";

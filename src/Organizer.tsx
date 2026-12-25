@@ -15,7 +15,13 @@ import "./organizer.css";
 import { summarize, type Report, dateLabel, rule } from "./report";
 import { ReportView } from "./ReportView";
 import { PrizeBoard, PrizeEditor } from "./PrizePanel";
-import { canAward, planError, type Plan } from "./prizes";
+import {
+  canAward,
+  planError,
+  prizeProgress,
+  isLine,
+  type Plan,
+} from "./prizes";
 
 type Props = {
   reports: Report[];
@@ -120,9 +126,26 @@ export function Organizer({
       </>
     );
   function decide(c: Claim, status: Claim["status"]) {
+    const rule =
+      c.prize === undefined ? undefined : round.plan?.items[c.prize]?.rule;
+    const state =
+      rule && isLine(rule) ? prizeProgress(round, c, rule) : undefined;
+    if (
+      status === "Confirmado" &&
+      (!canAward(round, c.prize) || state?.reason || state?.left)
+    )
+      return;
     update({
       ...round,
-      claims: claims.map((item) => (item === c ? { ...item, status } : item)),
+      claims: claims.map((item) =>
+        item === c
+          ? {
+              ...item,
+              status,
+              line: status === "Confirmado" ? state?.line : undefined,
+            }
+          : item,
+      ),
     });
     select(null);
   }
@@ -134,13 +157,22 @@ export function Organizer({
         : round.plan?.items[request.prize];
     const objective = target?.rule ?? f.rule;
     const eligible = canAward(round, request?.prize);
+    const line =
+      request?.status === "Em análise" && target && isLine(objective)
+        ? prizeProgress(round, selected, objective)
+        : undefined;
     const snapshot = draws.slice(0, request?.at ?? draws.length);
-    const { valid, wrong, correct, missed, left } = review(
-      selected,
-      snapshot,
-      objective === "full",
-      { ...f, rule: objective },
-    );
+    const {
+      valid: matches,
+      wrong,
+      correct,
+      missed,
+      left,
+    } = review(selected, snapshot, objective === "full", {
+      ...f,
+      rule: objective,
+    });
+    const valid = matches && !line?.reason && !line?.left;
     return (
       <article className="audit">
         <div className="row">
@@ -158,6 +190,12 @@ export function Organizer({
         {request?.status === "Em análise" && !eligible && (
           <p className="bad">
             Este brinde já foi atribuído. Recuse o pedido duplicado.
+          </p>
+        )}
+        {line?.reason && <p className="bad">{line.reason}</p>}
+        {matches && !!line?.left && !line.reason && (
+          <p className="bad">
+            A linha já foi premiada. É preciso completar outra.
           </p>
         )}
         <h2 className={valid ? "ok" : "bad"}>

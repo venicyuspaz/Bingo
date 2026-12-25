@@ -1,6 +1,42 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { demo, valid, progress, toggle } from "../src/game.ts";
+import { prizeProgress } from "../src/prizes.ts";
+test("prêmios de linha por pessoa, célula e rodada", () => {
+  const p = { name: "Ana", card: demo, marks: demo.slice(0, 5) };
+  const round = {
+    ...start(),
+    plan: {
+      order: "parallel",
+      items: [
+        { rule: "full", name: "Cesta" },
+        { rule: "row", name: "Caneca" },
+        { rule: "straight", name: "Livro" },
+      ],
+    },
+  };
+  const first = prizeProgress(round, p, "row");
+  assert.equal(first.left, 0);
+  round.claims.push({
+    ...p,
+    status: "Confirmado",
+    prize: 1,
+    at: 5,
+    line: first.line,
+  });
+  assert.ok(prizeProgress(round, p, "straight").left > 0);
+  const more = { ...p, marks: demo.slice(0, 10) };
+  assert.equal(prizeProgress(round, more, "straight").left, 0);
+  assert.notEqual(prizeProgress(round, more, "straight").line, first.line);
+  round.plan.repeatLines = false;
+  for (const rule of ["line", "row", "col", "straight", "diagonal"])
+    assert.ok(prizeProgress(round, more, rule).reason);
+  assert.equal(prizeProgress(round, { ...p, name: "Rui" }, "row").reason, "");
+  for (const rule of ["full", "corners", "double"])
+    assert.equal(prizeProgress(round, p, rule).reason, "");
+  round.claims = [];
+  assert.equal(prizeProgress(round, p, "row").reason, "");
+});
 import { openPrizes, canAward, readPlan } from "../src/prizes.ts";
 test("brindes em sequência, duplicidade, principal e histórico", () => {
   const f = presets[60],

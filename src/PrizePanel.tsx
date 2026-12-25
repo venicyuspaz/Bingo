@@ -6,11 +6,12 @@ import {
   orders,
   openPrizes,
   planError,
+  isLine,
+  prizeProgress,
   type Plan,
   type Prize,
 } from "./prizes";
-import { progress } from "./game";
-import { formatOf, type Round, type Player } from "./round";
+import { type Round, type Player } from "./round";
 import "./prizes.css";
 
 type EditProps = { format: Format; plan?: Plan; change: (p?: Plan) => void };
@@ -126,6 +127,31 @@ export function PrizeEditor({ format, plan, change }: EditProps) {
           </select>
         </label>
       )}
+      {plan.items.some((p) => isLine(p.rule)) && (
+        <>
+          <button
+            type="button"
+            role="switch"
+            className="repeatLines"
+            aria-checked={plan.repeatLines !== false}
+            onClick={() =>
+              change({ ...plan, repeatLines: plan.repeatLines === false })
+            }
+          >
+            Permitir ganhar em outra linha{" "}
+            <span aria-hidden="true">
+              {plan.repeatLines !== false ? "Sim" : "Não"}
+            </span>
+          </button>
+          <p>
+            {plan.repeatLines !== false
+              ? "Cada novo prêmio exige uma linha diferente."
+              : "Cada pessoa pode ganhar só um prêmio de linha nesta rodada."}{" "}
+            Vale para horizontais, verticais e diagonais. A cartela cheia
+            continua valendo.
+          </p>
+        </>
+      )}
       {planError(plan, format) && <p role="alert">{planError(plan, format)}</p>}
     </section>
   );
@@ -140,8 +166,7 @@ export function PrizeBoard({
   number: number;
 }) {
   if (!round.plan) return null;
-  const f = formatOf(round),
-    open = openPrizes(round);
+  const open = openPrizes(round);
   return (
     <article className="gifts">
       <h3>
@@ -149,11 +174,17 @@ export function PrizeBoard({
         Brindes · Rodada {number}
       </h3>
       {round.plan.items.length > 1 && <p>{orders[round.plan.order]}</p>}
+      {round.plan.items.filter((p) => isLine(p.rule)).length > 1 && (
+        <p>
+          {round.plan.repeatLines === false
+            ? "Um prêmio de linha por jogador"
+            : "Pode ganhar de novo com outra linha"}
+        </p>
+      )}
       {awards(round).map((a) => {
         const live = open.some((o) => o.id === a.id);
-        const left = player
-          ? progress(player.card, player.marks, { ...f, rule: a.rule }).left
-          : undefined;
+        const state = player ? prizeProgress(round, player, a.rule) : undefined;
+        const left = state?.left;
         return (
           <div className="giftItem" key={a.id}>
             <div>
@@ -168,15 +199,17 @@ export function PrizeBoard({
             </div>
             <strong className={a.winner ? "ok" : ""}>
               {a.winner ??
-                (!live
-                  ? "Aguarde"
-                  : left === undefined
-                    ? "Em jogo"
-                    : left === 0
-                      ? "Bingo!"
-                      : left === 1
-                        ? "Falta 1"
-                        : "Faltam " + left)}
+                (state?.reason
+                  ? "Limite atingido"
+                  : !live
+                    ? "Aguarde"
+                    : left === undefined
+                      ? "Em jogo"
+                      : left === 0
+                        ? "Bingo!"
+                        : left === 1
+                          ? "Falta 1"
+                          : "Faltam " + left)}
             </strong>
           </div>
         );

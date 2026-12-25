@@ -16,7 +16,7 @@ import { Button } from "./ui/button";
 import { CardEditor } from "./CardEditor";
 import { Organizer } from "./Organizer";
 import { PrizeBoard } from "./PrizePanel";
-import { openPrizes } from "./prizes";
+import { openPrizes, prizeProgress } from "./prizes";
 import { ReportView } from "./ReportView";
 import { claim, start, formatOf, type Round } from "./round";
 import { progress, toggle } from "./game";
@@ -54,8 +54,12 @@ function App() {
   const { headers: letters, center } = shape(f);
   const me = { name: game.name, card, marks };
   const mine = round.claims.filter((c) => c.name === me.name).at(-1);
-  const open = openPrizes(round);
-  const done = !!round.plan && !open.length;
+  const active = openPrizes(round);
+  const open = active
+    .map((p) => ({ ...p, ...prizeProgress(round, me, p.rule) }))
+    .filter((p) => !p.reason);
+  const done = !!round.plan && !active.length;
+  const waiting = !!round.plan && !done && !open.length;
   const locked =
     (!!round.draws.length && (!!code || !round.players.length)) ||
     round.claims.some((c) => c.name === me.name);
@@ -65,15 +69,14 @@ function App() {
     (!round.plan && mine?.status === "Confirmado");
   const update = (round: Round) => setGame({ ...game, round });
   function requestPrize(prize?: number) {
+    if (round.plan && !open.some((p) => p.id === prize)) return;
     update({
       ...round,
       claims: [...round.claims, claim(me, round.draws, prize)],
     });
     setPanel(null);
   }
-  const nearest = open
-    .map((p) => ({ ...p, ...progress(card, marks, { ...f, rule: p.rule }) }))
-    .sort((a, b) => a.left - b.left)[0];
+  const nearest = [...open].sort((a, b) => a.left - b.left)[0];
   const { left, completed, percent } = nearest ?? progress(card, marks, f);
   useEffect(() => {
     localStorage.setItem("bingo:" + code, JSON.stringify(game));
@@ -281,17 +284,19 @@ function App() {
           </article>
           <Button
             className="shout"
-            disabled={!!blocked || !marks.length}
+            disabled={!!blocked || waiting || !marks.length}
             onClick={() => (round.plan ? setPanel("prize") : requestPrize())}
           >
             <Trophy />
-            {done
-              ? "Prêmios definidos"
-              : !round.plan && mine?.status === "Confirmado"
-                ? "Vitória confirmada!"
-                : blocked
-                  ? "Aguardando conferência"
-                  : "Gritar bingo!"}
+            {waiting
+              ? "Sem brinde disponível para você"
+              : done
+                ? "Prêmios definidos"
+                : !round.plan && mine?.status === "Confirmado"
+                  ? "Vitória confirmada!"
+                  : blocked
+                    ? "Aguardando conferência"
+                    : "Gritar bingo!"}
           </Button>
           {mine && (
             <p role="status">
@@ -328,11 +333,12 @@ function App() {
             <h2>Qual brinde?</h2>
             <p>Escolha o objetivo que completou para a conferência.</p>
             {open.map((p) => {
-              const { left } = progress(card, marks, { ...f, rule: p.rule });
+              const { left } = p;
               return (
                 <button
                   key={p.id}
                   className="prizePick"
+                  disabled={!!left}
                   onClick={() => requestPrize(p.id)}
                 >
                   {p.name}
