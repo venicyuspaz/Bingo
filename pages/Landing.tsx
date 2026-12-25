@@ -41,7 +41,7 @@ const steps = [
 const questions = [
   [
     "Preciso instalar alguma coisa?",
-    "Não. Abra o convite no navegador. O PC que hospeda o jogo precisa estar ligado durante a partida.",
+    "Não. É só abrir o link do convite no navegador do celular.",
   ],
   [
     "Posso jogar com meus filhos no mesmo celular?",
@@ -159,7 +159,7 @@ export function Landing() {
               </a>
             </div>
             <p className="availability" id="disponibilidade">
-              {server ? "Durante os testes, as partidas dependem do PC ligado." : "Partidas temporariamente indisponíveis."}{" "}
+              {!server && "Partidas temporariamente indisponíveis."}{" "}
               <a href="./demo.html">Testar a demonstração local</a>
             </p>
           </div>
