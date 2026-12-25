@@ -23,6 +23,9 @@ try {
   await click("62");
   await click("Gritar bingo!");
   await click("Organizador");
+  assert.ok(
+    await page.getByRole("button", { name: "Finalizar rodada" }).isDisabled(),
+  );
   const ball = page.getByLabel("Bola sorteada");
   await ball.fill("62");
   assert.ok(await page.getByText("Essa bola já saiu.").isVisible());
@@ -40,6 +43,8 @@ try {
     await page.getByRole("button", { name: "Confirmar vitória" }).isDisabled(),
   );
   await click("Recusar pedido");
+  await ball.fill("12");
+  await click("Registrar");
   for (const name of ["Maria", "Você"]) {
     await check(name);
     await click("Confirmar vitória");
@@ -47,9 +52,28 @@ try {
   assert.equal(await page.getByText("Confirmado", { exact: true }).count(), 2);
   await page.setViewportSize({ width: 320, height: 740 });
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+  await click("Finalizar rodada");
+  await click("Continuar jogando");
+  await click("Finalizar rodada");
+  await click("Encerrar e salvar relatório");
+  await page.locator(".standing").filter({hasText:"Por uma bola"}).waitFor();
+  await page.getByText("Você • Maria").waitFor();
+  const download = page.waitForEvent("download");
+  await page.getByText("Baixar imagem").click();
+  const png = await download;
+  assert.equal(png.suggestedFilename(), "bingo-rodada-1.png");
+  if (process.env.BINGO_CAPTURE) await png.saveAs(process.env.BINGO_CAPTURE);
+  await page.reload();
+  await page.getByText("Você • Maria").waitFor();
+  await click("Organizador");
   await click("Nova rodada");
   await page.getByLabel("Regra de vitória").selectOption("full");
   await click("Iniciar do zero");
+  await click("Histórico de relatórios (1)");
+  await page.locator(".archiveItem").click();
+  await page.getByText("Você • Maria").waitFor();
+  await click("Voltar ao histórico");
+  await click("Voltar");
   await ball.fill("3");
   await click("Registrar");
   await click("Desfazer");
@@ -122,3 +146,4 @@ try {
   await browser.close();
   server?.httpServer.close();
 }
+

@@ -1,6 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { demo, valid, progress, toggle } from "../src/game.ts";
+import { summarize, summaryText } from "../src/report.ts";
+test("relatório distingue vitória confirmada, objetivo atingido e quase bingo", () => {
+  const round = start(true);
+  round.claims[0].status = "Confirmado";
+  round.claims[1].status = "Recusado";
+  const me = { name: "Eu", card: demo, marks: [] };
+  const report = summarize(round, me, 1);
+  assert.equal(report.rows[0].name, "Maria");
+  assert.equal(report.rows[0].at, 8);
+  assert.deepEqual(report.rows.find((p) => p.name === "Carlos").missing, [65]);
+  assert.match(summaryText(report), /Eu — Completou sem vitória confirmada/);
+  assert.ok(!JSON.stringify(report).includes('"card"'));
+  const full = summarize(
+    { ...round, draws: [3], claims: [], full: true },
+    me,
+    2,
+  );
+  assert.equal(full.rows.find((p) => p.name === "Eu").missing.length, 23);
+});
 import { start, review } from "../src/round.ts";
 test("confere a cartela no instante do pedido e exige marcas válidas", () => {
   const {

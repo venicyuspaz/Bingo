@@ -1,5 +1,11 @@
 # Bingo
 
+## Relatórios
+
+No painel do organizador, resolva os pedidos e toque em **Finalizar rodada**. Revise a prévia e confirme para salvar o resumo no navegador. Abra **Histórico de relatórios** para recuperar os registros do grupo. O relatório inclui nomes, quantidade de acertos, vencedores confirmados e números que faltaram no sorteio. Em caso de empate entre combinações, aparece uma das mais próximas. O compartilhamento usa a imagem PNG quando disponível, com alternativas de texto e download.
+
+[Ver um exemplo com jogadores fictícios](https://venicyuspaz.github.io/Bingo/exemplo.png)
+
 ## Conferência da rodada
 
 Na demonstração, abra **Organizador**. Confira a diagonal de Maria e a marca incorreta O65 de Carlos. Em **Jogador**, marque 62 e clique em **Gritar bingo!**. Volte ao painel para decidir. Cada pedido guarda a cartela, as marcas e o ponto do histórico em que foi criado. O painel calcula possibilidades pelo sorteio. A confirmação exige que o padrão esteja marcado e que nenhuma marca seja indevida.

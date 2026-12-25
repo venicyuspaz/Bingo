@@ -1,0 +1,66 @@
+import { lines } from "./game.ts";
+import { label, type Round, type Player } from "./round.ts";
+
+export function summarize(round: Round, me: Player, number: number) {
+  const { draws, claims, full } = round;
+  const rows = [me, ...round.players]
+    .map(({ name, card }) => {
+      const options = full
+        ? [card]
+        : lines.map((line) => line.map((i) => card[i]));
+      const missing = options
+        .map((set) => set.filter((n) => n && !draws.includes(n)))
+        .sort((a, b) => a.length - b.length)[0];
+      const at = claims.find(
+        (c) => c.name === name && c.status === "Confirmado",
+      )?.at;
+      return {
+        name,
+        missing,
+        at,
+        hits: card.filter((n) => n && draws.includes(n)).length,
+      };
+    })
+    .sort(
+      (a, b) =>
+        Number(!!b.at) - Number(!!a.at) ||
+        a.missing.length - b.missing.length ||
+        b.hits - a.hits,
+    );
+  return {
+    number,
+    rows,
+    full,
+    count: draws.length,
+    date: new Date().toISOString(),
+  };
+}
+export type Report = ReturnType<typeof summarize>;
+export type Row = Report["rows"][number];
+export function result(row: Row) {
+  if (row.at) return "Vitória confirmada na " + row.at + "ª bola";
+  if (!row.missing.length) return "Completou sem vitória confirmada";
+  return (
+    (row.missing.length === 1
+      ? "Por uma bola"
+      : "Faltaram " + row.missing.length) +
+    " · " +
+    row.missing.map(label).join(", ")
+  );
+}
+export const dateLabel = (r: Report) =>
+  new Date(r.date).toLocaleString("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+export const rule = (r: Report) =>
+  r.full ? "Cartela cheia" : "Linha, coluna ou diagonal";
+export function summaryText(r: Report) {
+  return [
+    "Bingo • Rodada " + r.number + " • " + dateLabel(r),
+    rule(r) + " • " + r.count + " bolas",
+    ...r.rows.map(
+      (row) => (row.at ? "🏆 " : "") + row.name + " — " + result(row),
+    ),
+  ].join("\n");
+}

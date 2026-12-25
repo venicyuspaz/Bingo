@@ -1,0 +1,77 @@
+.report {
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.ribbon {
+  margin: -16px -13px 6px;
+  background: linear-gradient(135deg, #172254, #5641c7);
+  padding: 20px 16px;
+  color: white;
+  font-size: 12px;
+}
+.ribbon small {
+  color: #99f9d8;
+}
+.ribbon h2 {
+  color: #ffdc76;
+  font-size: 24px;
+  line-height: 1.3;
+  margin: 10px 0;
+}
+.ribbon h2 svg {
+  display: inline;
+  margin-right: 8px;
+}
+.stats {
+  display: flex;
+  gap: 6px;
+  margin-top: 18px;
+  font-size: 11px;
+}
+.stats div {
+  flex: 1;
+  background: #ffffff1c;
+  text-align: center;
+  padding: 9px 2px;
+  border-radius: 12px;
+}
+.stats b {
+  display: block;
+  font-size: 23px;
+}
+.standing {
+  padding: 12px 2px;
+  border-bottom: 1px solid #eff0f7;
+  font-size: 13px;
+}
+.standing .row {
+  margin-bottom: 4px;
+}
+.report [data-slot],
+.finish {
+  width: 100%;
+  height: 46px;
+  border-radius: 14px;
+}
+.download,
+.archives {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  gap: 7px;
+  margin: 14px auto;
+  color: #5040cd;
+}
+.archiveItem {
+  width: 100%;
+  text-align: left;
+  border-bottom: 1px solid #eef0f5;
+  padding: 14px 0;
+  justify-content: space-between;
+}
+.archiveItem span {
+  display: block;
+  font-size: 12px;
+  color: #626787;
+}

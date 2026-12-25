@@ -10,6 +10,7 @@ export type Claim = Player & {
   status: "Em análise" | "Confirmado" | "Recusado";
 };
 export type Round = {
+  closed?: boolean;
   draws: number[];
   full: boolean;
   players: Player[];

@@ -14,6 +14,7 @@ import {
 import { Button } from "./ui/button";
 import { CardEditor } from "./CardEditor";
 import { Organizer } from "./Organizer";
+import { ReportView } from "./ReportView";
 import { claim, start, type Round } from "./round";
 import { demo, letters, progress, toggle } from "./game";
 import "@fontsource-variable/manrope/index.css";
@@ -122,6 +123,14 @@ function App() {
           demo={!code}
           me={me}
           update={update}
+          reports={game.reports ?? []}
+          finish={(report) =>
+            setGame({
+              ...game,
+              reports: [report, ...(game.reports ?? [])],
+              round: { ...round, closed: true },
+            })
+          }
           reset={(sample, full) => {
             setGame({
               ...game,
@@ -136,6 +145,13 @@ function App() {
             window.scrollTo(0, 0);
           }}
         />
+      ) : round.closed && game.reports?.length ? (
+        <>
+          <ReportView report={game.reports[0]} />
+          <button className="newRound" onClick={() => setHost(true)}>
+            Abrir painel do organizador
+          </button>
+        </>
       ) : (
         <>
           <section className="hero">

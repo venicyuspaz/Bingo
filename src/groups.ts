@@ -1,6 +1,7 @@
 import { demo } from "./game";
 import { start, type Round, type Player } from "./round";
 export type Game = Player & {
+  reports?: import("./report").Report[];
   example: boolean;
   round: Round;
   owner?: string;
