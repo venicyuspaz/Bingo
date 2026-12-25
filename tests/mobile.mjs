@@ -124,6 +124,15 @@ try {
   await ask();
   await click("Aprovar");
   await player.getByText("Preparando a jogada").waitFor();
+  const principal = page.getByLabel("Brinde principal");
+  const firstExtra = page.getByLabel("Brinde extra 1");
+  await page.getByLabel("Objetivo da jogada").selectOption("row");
+  await principal.fill("Chocolate");
+  await click("Iniciar jogada");
+  await player.getByText("Chocolate", { exact: true }).waitFor();
+  await click("Editar jogada");
+  assert.equal(await principal.inputValue(), "Chocolate");
+  assert.equal(await page.getByLabel("Objetivo da jogada").inputValue(), "row");
   await click("Sequencial");
   await page.getByLabel("Brinde principal").fill("Cesta");
   await page.getByLabel("Brinde extra 1").fill("Caneca");
@@ -187,6 +196,9 @@ try {
   assert.equal((await download).suggestedFilename(), "bingo-rodada-1.png");
   await page.reload();
   await click("Nova rodada");
+  assert.equal(await principal.inputValue(), "");
+  assert.equal(await firstExtra.inputValue(), "");
+  await firstExtra.fill("Caneca");
   await page.getByLabel("Brinde principal").fill("Mochila");
   await click("Adicionar brinde extra");
   await page.getByLabel("Brinde extra 2").fill("Livro");
@@ -207,6 +219,10 @@ try {
   await click("Encerrar e salvar relatório");
   await click("Nova rodada");
   await click("Mista");
+  assert.equal(await page.getByLabel("Brinde extra 2").inputValue(), "");
+  await principal.fill("Mochila");
+  await firstExtra.fill("Caneca");
+  await page.getByLabel("Brinde extra 2").fill("Livro");
   await page.getByLabel("Objetivo do extra 2").selectOption("col");
   await page.getByLabel("Etapa do principal").selectOption("2");
   await page.getByLabel("Etapa do extra 1").selectOption("1");

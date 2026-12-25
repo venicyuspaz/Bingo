@@ -13,7 +13,7 @@ Depois de criar o grupo, toque em **Abrir painel**. Escolha uma modalidade e con
 - **Simultânea** libera todos os objetivos desde a primeira bola.
 - **Mista** agrupa objetivos por etapa. Por exemplo, horizontal e vertical valem juntas na primeira etapa. Quando o administrador confirma os dois ganhadores, começa a disputa pela cartela cheia. As bolas sorteadas e as marcas continuam valendo.
 
-O nome de cada brinde é opcional. Em **Gritar bingo!**, escolha um dos prêmios disponíveis. Cada prêmio tem um ganhador. O relatório lista também os itens sem ganhador. Em **Nova rodada**, ajuste os objetivos antes de começar.
+Em **Brindes da jogada**, cadastre um brinde por objetivo, inclusive no modo simples. O nome é opcional. Antes da primeira bola, **Editar jogada** permite corrigir os nomes. A próxima jogada mantém as regras como sugestão e começa com os nomes em branco. Os brindes anteriores ficam no histórico. Em **Gritar bingo!**, escolha um dos prêmios disponíveis. Cada prêmio tem um ganhador. O relatório lista também os itens sem ganhador. Em **Nova rodada**, ajuste os objetivos antes de começar.
 
 
 Ao adicionar um prêmio de linha, **Permitir ganhar em outra linha** vem ligado. Cada horizontal, vertical ou diagonal só vale uma vez por jogador, mesmo entre modalidades sobrepostas. Desligue para limitar cada pessoa a um único prêmio desse tipo por rodada. Cartela cheia, quatro cantos e a combinação de duas linhas seguem independentes. A regra vale para a rodada e a contagem zera na próxima.

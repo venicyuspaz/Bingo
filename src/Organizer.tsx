@@ -287,7 +287,14 @@ export function Organizer({
       {round.preparing || setup ? (
         <RoundEditor
           format={f}
-          plan={round.plan}
+          plan={
+            round.closed && round.plan
+              ? {
+                  ...round.plan,
+                  items: round.plan.items.map((p) => ({ ...p, name: "" })),
+                }
+              : round.plan
+          }
           number={reports.length + 1}
           cancel={round.preparing ? undefined : () => configure(false)}
           save={(mode, plan) => {

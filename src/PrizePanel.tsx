@@ -50,7 +50,10 @@ export function RoundEditor({
           : "sequence",
   );
   const [single, setSingle] = useState<Rule>(format.rule);
-  const [plan, change] = useState<Plan>(initial ?? newPlan());
+  const [plan, change] = useState<Plan>(() => {
+    if (!initial || initial.items.length !== 1) return initial ?? newPlan();
+    return { ...newPlan(), items: [{ ...initial.items[0], rule: "full" }] };
+  });
   const simple = kind === "single";
   const items = plan.items;
   const extra = (rule: Rule, stage = 1): Prize => ({ rule, name: "", stage });
@@ -58,7 +61,6 @@ export function RoundEditor({
     if (k === kind) return;
     choose(k);
     if (k === "single") {
-      setSingle("full");
       return;
     }
     const list = items.map((p) => ({ ...p }));
@@ -99,8 +101,9 @@ export function RoundEditor({
     order: simple ? "parallel" : plan.order,
     items: (simple ? items.slice(0, 1) : items).map((p, i) => ({
       ...p,
-      stage: pos[i],
-      name: p.name.trim() || rules[p.rule],
+      rule: simple ? single : p.rule,
+      stage: simple ? 1 : pos[i],
+      name: p.name.trim() || rules[simple ? single : p.rule],
     })),
   };
   const error = planError(configured, format);
@@ -165,58 +168,68 @@ export function RoundEditor({
           )}
         </>
       )}
-      {(!simple || single === "full") &&
-        (simple ? items.slice(0, 1) : items).map((item, i) => (
-          <div key={i} className="giftField">
-            <div className="row">
-              <b>{i ? "Extra " + i : "Principal · Cartela cheia"}</b>
-              {i > 0 && items.length > 2 && (
-                <button
-                  aria-label={"Remover extra " + i}
-                  onClick={() => remove(i)}
-                >
-                  <Trash2 size={16} />
-                </button>
-              )}
-            </div>
-            {i > 0 && (
-              <select
-                aria-label={"Objetivo do extra " + i}
-                value={item.rule}
-                onChange={(e) => edit(i, { rule: e.target.value as Rule })}
+      <h3>
+        <Gift size={18} /> Brindes da jogada {number}
+      </h3>
+      <p>
+        Cadastre um brinde por objetivo. Se deixar em branco, aparecerá só o
+        nome do objetivo.
+      </p>
+      {(simple ? items.slice(0, 1) : items).map((item, i) => (
+        <div key={i} className="giftField">
+          <div className="row">
+            <b>
+              {i
+                ? "Extra " + i
+                : "Principal · " + rules[simple ? single : item.rule]}
+            </b>
+            {i > 0 && items.length > 2 && (
+              <button
+                aria-label={"Remover extra " + i}
+                onClick={() => remove(i)}
               >
-                {options.map((r) => (
-                  <option key={r} value={r}>
-                    {rules[r]}
+                <Trash2 size={16} />
+              </button>
+            )}
+          </div>
+          {i > 0 && (
+            <select
+              aria-label={"Objetivo do extra " + i}
+              value={item.rule}
+              onChange={(e) => edit(i, { rule: e.target.value as Rule })}
+            >
+              {options.map((r) => (
+                <option key={r} value={r}>
+                  {rules[r]}
+                </option>
+              ))}
+            </select>
+          )}
+          <input
+            aria-label={i ? "Brinde extra " + i : "Brinde principal"}
+            maxLength={48}
+            value={item.name}
+            placeholder={i ? "Ex. Caneca" : "Ex. Cesta de chocolate"}
+            onChange={(e) => edit(i, { name: e.target.value })}
+          />
+          {kind === "mixed" && (
+            <label>
+              Etapa
+              <select
+                aria-label={i ? "Etapa do extra " + i : "Etapa do principal"}
+                value={item.stage}
+                onChange={(e) => edit(i, { stage: Number(e.target.value) })}
+              >
+                {items.map((_, j) => (
+                  <option key={j} value={j + 1}>
+                    Etapa {j + 1}
                   </option>
                 ))}
               </select>
-            )}
-            <input
-              aria-label={i ? "Brinde extra " + i : "Brinde principal"}
-              maxLength={48}
-              value={item.name}
-              placeholder="Nome do brinde (opcional)"
-              onChange={(e) => edit(i, { name: e.target.value })}
-            />
-            {kind === "mixed" && (
-              <label>
-                Etapa
-                <select
-                  aria-label={i ? "Etapa do extra " + i : "Etapa do principal"}
-                  value={item.stage}
-                  onChange={(e) => edit(i, { stage: Number(e.target.value) })}
-                >
-                  {items.map((_, j) => (
-                    <option key={j} value={j + 1}>
-                      Etapa {j + 1}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </div>
-        ))}
+            </label>
+          )}
+        </div>
+      ))}
       {!simple && (
         <>
           <button
@@ -279,9 +292,7 @@ export function RoundEditor({
         onClick={() =>
           save(
             simple ? single : "full",
-            simple && (single !== "full" || !items[0].name.trim())
-              ? undefined
-              : configured,
+            simple && !items[0].name.trim() ? undefined : configured,
           )
         }
       >

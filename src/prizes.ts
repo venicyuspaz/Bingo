@@ -27,7 +27,7 @@ export function planError(p: Plan | undefined, f: Format) {
     (p.repeatLines !== undefined && typeof p.repeatLines !== "boolean") ||
     !Array.isArray(p.items) ||
     !p.items.length ||
-    p.items[0]?.rule !== "full"
+    (p.items.length > 1 && p.items[0]?.rule !== "full")
   )
     return "Plano inválido.";
   if (
