@@ -31,7 +31,7 @@ const steps = [
   [
     Ticket,
     "Convide a turma",
-    "Compartilhe o link e aprove cada nome. Quem divide o celular pode alternar entre cartelas.",
+    "Compartilhe o link e aceite cada participante. Quem divide o celular pode alternar entre cartelas.",
   ],
   [
     Gift,
