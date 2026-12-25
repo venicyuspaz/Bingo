@@ -45,21 +45,24 @@ try {
   }
   await p.getByRole("button", { name: "62", exact: true }).tap();
   await expect(p.locator(".sampleTip")).toContainText("Bingo!");
-  for (const [action, title] of [
-    ["entrar", "Entrar no grupo"],
-    ["criar", "Criar grupo"],
-  ]) {
-    const url = target + "?acao=" + action;
-    const links = p.locator('a[href="' + url + '"]');
-    await expect(links).toHaveCount(2);
-    if (live) {
-      await links.first().click();
-      await expect(p.locator("dialog h2")).toHaveText(title, {
-        timeout: 15000,
-      });
-      await p.goto(base);
+  const links = p.getByRole("link", { name: "Vamos jogar", exact: true });
+  await expect(links).toHaveCount(3);
+  await expect(p.locator(".landingActions a")).toHaveCount(1);
+  await expect(p.locator('a[href*="acao="]')).toHaveCount(0);
+  for (const link of await links.all()) await expect(link).toHaveAttribute("href", target);
+  if (live) {
+    await p.locator(".landingActions a").click();
+    await expect(p.locator(".startCard")).toHaveCount(2);
+    await expect(p.locator("dialog[open]")).toHaveCount(0);
+    for (const [label, title] of [
+      ["Entrar como jogador", "Entrar no grupo"],
+      ["Criar grupo", "Criar grupo"],
+    ]) {
+      await p.getByRole("button", { name: label, exact: true }).click();
+      await expect(p.locator("dialog h2")).toHaveText(title);
+      await p.getByRole("button", { name: "Fechar" }).click();
     }
-    console.log("OK", action);
+    await p.goto(base);
   }
   await p.locator('a[href="./demo.html"]').click();
   await expect(p.locator(".startCard")).toHaveCount(2);

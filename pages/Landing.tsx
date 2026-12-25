@@ -125,8 +125,7 @@ function Sample() {
 
 export function Landing() {
   const root = "./";
-  const join = server ? server + "?acao=entrar" : "#disponibilidade",
-    create = server ? server + "?acao=criar" : "#disponibilidade";
+  const play = server ?? "#disponibilidade";
   return (
     <div className="landing">
       <header>
@@ -138,8 +137,8 @@ export function Landing() {
           <a href="#como-jogar">Como jogar</a>
           <a href="#duvidas">Dúvidas</a>
         </nav>
-        <a className="landingLogin" href={join}>
-          Entrar no grupo <ArrowRight size={17} />
+        <a className="landingLogin" href={play}>
+          Vamos jogar <ArrowRight size={17} />
         </a>
       </header>
       <main>
@@ -155,12 +154,8 @@ export function Landing() {
               própria cartela e você confere os ganhadores na hora.
             </p>
             <div className="landingActions">
-              <a href={create}>
-                Criar grupo <ArrowRight size={19} />
-              </a>
-              <a href={join}>
-                <Ticket size={19} />
-                Entrar com código
+              <a href={play}>
+                Vamos jogar <ArrowRight size={19} />
               </a>
             </div>
             <p className="availability" id="disponibilidade">
@@ -206,8 +201,8 @@ export function Landing() {
           <img src={root + "192.png"} width="34" height="34" alt="" />
           Bingo
         </a>
-        <a href={create}>
-          Criar grupo <ArrowRight size={17} />
+        <a href={play}>
+          Vamos jogar <ArrowRight size={17} />
         </a>
       </footer>
     </div>
