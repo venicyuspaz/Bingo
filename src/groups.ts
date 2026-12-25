@@ -60,7 +60,11 @@ export function createGroup(name: string, format = classic, groupName = "") {
       owner: name,
       groupName: groupName.trim().replace(/\s+/g, " ").normalize() || undefined,
       card: example(format),
-      round: { ...start(false, format.rule === "full"), format },
+      round: {
+        ...start(false, format.rule === "full"),
+        format,
+        preparing: true,
+      },
     },
   };
 }

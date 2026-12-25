@@ -13,6 +13,7 @@ export type Claim = Player & {
 };
 export type Round = {
   plan?: import("./prizes.ts").Plan;
+  preparing?: boolean;
   closed?: boolean;
   format?: Format;
   draws: number[];

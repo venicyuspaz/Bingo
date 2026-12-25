@@ -54,6 +54,7 @@ export function summarize(
 export type Report = ReturnType<typeof summarize>;
 export function awardText(a: Report["gifts"][number]) {
   return (
+    (a.stage ? "Etapa " + a.stage + " · " : "") +
     (a.id === 0 ? "Principal" : "Extra " + a.id) +
     " · " +
     a.name +
@@ -81,7 +82,11 @@ export const dateLabel = (r: Report) =>
     timeStyle: "short",
   });
 export const rule = (r: Report) =>
-  r.full ? "Cartela cheia" : rules[r.format?.rule ?? "line"];
+  r.order === "mixed"
+    ? "Jogada mista"
+    : r.full
+      ? "Cartela cheia"
+      : rules[r.format?.rule ?? "line"];
 export function summaryText(r: Report) {
   return [
     (r.groupName || "Bingo") + " • Rodada " + r.number + " • " + dateLabel(r),

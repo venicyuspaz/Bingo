@@ -14,146 +14,280 @@ import {
 import { type Round, type Player } from "./round";
 import "./prizes.css";
 
-type EditProps = { format: Format; plan?: Plan; change: (p?: Plan) => void };
-export function PrizeEditor({ format, plan, change }: EditProps) {
-  if (!plan)
-    return (
-      <button
-        className="addGift"
-        type="button"
-        onClick={() => change(newPlan())}
-      >
-        <Gift size={18} />
-        Cadastrar brindes
-      </button>
-    );
+import { useState } from "react";
+import { stages } from "./prizes";
+import { Button } from "./ui/button";
+
+type Kind = "single" | "sequence" | "parallel" | "mixed";
+const kinds: Record<Kind, [string, string]> = {
+  single: ["Simples", "Um objetivo"],
+  sequence: ["Sequencial", "Um por vez"],
+  parallel: ["Simultânea", "Todos juntos"],
+  mixed: ["Mista", "Por etapas"],
+};
+type EditProps = {
+  format: Format;
+  plan?: Plan;
+  number: number;
+  save: (rule: Rule, plan?: Plan) => void;
+  cancel?: () => void;
+};
+export function RoundEditor({
+  format,
+  plan: initial,
+  number,
+  save,
+  cancel,
+}: EditProps) {
   const options = available(format).filter((r) => r !== "full");
+  const [kind, choose] = useState<Kind>(
+    !initial || initial.items.length === 1
+      ? "single"
+      : initial.order === "mixed"
+        ? "mixed"
+        : initial.order === "parallel"
+          ? "parallel"
+          : "sequence",
+  );
+  const [single, setSingle] = useState<Rule>(format.rule);
+  const [plan, change] = useState<Plan>(initial ?? newPlan());
+  const simple = kind === "single";
+  const items = plan.items;
+  const extra = (rule: Rule, stage = 1): Prize => ({ rule, name: "", stage });
+  function pick(k: Kind) {
+    if (k === kind) return;
+    choose(k);
+    if (k === "single") {
+      setSingle("full");
+      return;
+    }
+    const list = items.map((p) => ({ ...p }));
+    if (list.length === 1)
+      list.push(extra(options.includes("row") ? "row" : options[0]));
+    if (k === "mixed") {
+      if (list.length === 2)
+        list.push(
+          extra(
+            options.includes("col")
+              ? "col"
+              : (options.find((r) => r !== list[1].rule) ?? options[0]),
+          ),
+        );
+      list.forEach((p, i) => (p.stage = i === 0 ? 2 : 1));
+    }
+    change({ ...plan, order: k === "sequence" ? "before" : k, items: list });
+  }
   function edit(i: number, patch: Partial<Prize>) {
+    const next = items.map((p, j) => (i === j ? { ...p, ...patch } : p));
+    if (patch.stage) {
+      const positions = stages({ ...plan, items: next });
+      next.forEach((p, j) => (next[j] = { ...p, stage: positions[j] }));
+    }
+    change({ ...plan, items: next });
+  }
+  function remove(i: number) {
+    const next = { ...plan, items: items.filter((_, j) => i !== j) };
+    const pos = stages(next);
     change({
-      ...plan!,
-      items: plan!.items.map((p, j) => (i === j ? { ...p, ...patch } : p)),
+      ...next,
+      items: next.items.map((p, j) => ({ ...p, stage: pos[j] })),
     });
   }
+  const pos = stages(plan);
+  const configured: Plan = {
+    ...plan,
+    order: simple ? "parallel" : plan.order,
+    items: (simple ? items.slice(0, 1) : items).map((p, i) => ({
+      ...p,
+      stage: pos[i],
+      name: p.name.trim() || rules[p.rule],
+    })),
+  };
+  const error = planError(configured, format);
   return (
-    <section className="gifts editGifts">
+    <article className="gifts editGifts">
       <div className="row">
-        <h3>Brindes da rodada</h3>
-        <button type="button" onClick={() => change(undefined)}>
-          Sem brindes
-        </button>
+        <h3>Configurar jogada {number}</h3>
+        {cancel && <button onClick={cancel}>Cancelar</button>}
       </div>
-      <p>
-        O principal exige cartela cheia. Os extras usam o mesmo sorteio e mantêm
-        as marcas.
-      </p>
-      {plan.items.map((item, i) => (
-        <div key={i} className="giftField">
-          <div className="row">
-            <b>{i ? "Extra " + i : "Principal · Cartela cheia"}</b>
-            {i > 0 && (
-              <button
-                type="button"
-                aria-label={"Remover extra " + i}
-                onClick={() =>
-                  change({
-                    ...plan,
-                    items: plan.items.filter((_, j) => i !== j),
-                  })
-                }
-              >
-                <Trash2 size={16} />
-              </button>
-            )}
-          </div>
-          <input
-            aria-label={i ? "Brinde extra " + i : "Brinde principal"}
-            maxLength={48}
-            value={item.name}
-            placeholder={i ? "Ex. Caixa de bombons" : "Ex. Cesta de Natal"}
-            onChange={(e) => edit(i, { name: e.target.value })}
-          />
-          {i > 0 && (
-            <select
-              aria-label={"Objetivo do extra " + i}
-              value={item.rule}
-              onChange={(e) => edit(i, { rule: e.target.value as Rule })}
+      <p>As marcas são mantidas até o fim da jogada.</p>
+      {options.length > 0 && (
+        <div className="kindGrid">
+          {(Object.keys(kinds) as Kind[]).map((k) => (
+            <button
+              key={k}
+              aria-label={kinds[k][0]}
+              aria-pressed={kind === k}
+              onClick={() => pick(k)}
             >
-              {options.map((r) => (
-                <option key={r} value={r}>
-                  {rules[r]}
-                </option>
-              ))}
-            </select>
-          )}
+              {kinds[k][0]}
+              <span>{kinds[k][1]}</span>
+            </button>
+          ))}
         </div>
-      ))}
-      {options.length > 0 ? (
-        <button
-          className="addGift"
-          type="button"
-          onClick={() =>
-            change({
-              ...plan,
-              items: [
-                ...plan.items,
-                {
-                  name: "",
-                  rule: options.includes("row") ? "row" : options[0],
-                },
-              ],
-            })
-          }
-        >
-          <Plus size={16} />
-          Adicionar brinde extra
-        </button>
-      ) : (
-        <p>Para extras, use uma grade com linhas completas.</p>
       )}
-      {plan.items.length > 1 && (
+      {simple ? (
         <label>
-          Ordem dos prêmios
+          Objetivo da jogada
           <select
-            value={plan.order}
-            onChange={(e) =>
-              change({ ...plan, order: e.target.value as Plan["order"] })
-            }
+            value={single}
+            onChange={(e) => setSingle(e.target.value as Rule)}
           >
-            {Object.entries(orders).map(([key, value]) => (
-              <option key={key} value={key}>
-                {value}
+            {available(format).map((r) => (
+              <option key={r} value={r}>
+                {rules[r]}
               </option>
             ))}
           </select>
         </label>
-      )}
-      {plan.items.some((p) => isLine(p.rule)) && (
+      ) : (
         <>
-          <button
-            type="button"
-            role="switch"
-            className="repeatLines"
-            aria-checked={plan.repeatLines !== false}
-            onClick={() =>
-              change({ ...plan, repeatLines: plan.repeatLines === false })
-            }
-          >
-            Permitir ganhar em outra linha{" "}
-            <span aria-hidden="true">
-              {plan.repeatLines !== false ? "Sim" : "Não"}
-            </span>
-          </button>
           <p>
-            {plan.repeatLines !== false
-              ? "Cada novo prêmio exige uma linha diferente."
-              : "Cada pessoa pode ganhar só um prêmio de linha nesta rodada."}{" "}
-            Vale para horizontais, verticais e diagonais. A cartela cheia
-            continua valendo.
+            {kind === "mixed"
+              ? "Os objetivos da mesma etapa valem juntos. A próxima etapa abre quando todos os objetivos atuais tiverem ganhador."
+              : kind === "sequence"
+                ? "Cada confirmação libera o objetivo seguinte."
+                : "Todos os objetivos valem desde a primeira bola."}
           </p>
+          {kind === "sequence" && (
+            <label>
+              Ordem dos prêmios
+              <select
+                value={plan.order}
+                onChange={(e) =>
+                  change({ ...plan, order: e.target.value as Plan["order"] })
+                }
+              >
+                <option value="before">{orders.before}</option>
+                <option value="after">{orders.after}</option>
+              </select>
+            </label>
+          )}
         </>
       )}
-      {planError(plan, format) && <p role="alert">{planError(plan, format)}</p>}
-    </section>
+      {(!simple || single === "full") &&
+        (simple ? items.slice(0, 1) : items).map((item, i) => (
+          <div key={i} className="giftField">
+            <div className="row">
+              <b>{i ? "Extra " + i : "Principal · Cartela cheia"}</b>
+              {i > 0 && items.length > 2 && (
+                <button
+                  aria-label={"Remover extra " + i}
+                  onClick={() => remove(i)}
+                >
+                  <Trash2 size={16} />
+                </button>
+              )}
+            </div>
+            {i > 0 && (
+              <select
+                aria-label={"Objetivo do extra " + i}
+                value={item.rule}
+                onChange={(e) => edit(i, { rule: e.target.value as Rule })}
+              >
+                {options.map((r) => (
+                  <option key={r} value={r}>
+                    {rules[r]}
+                  </option>
+                ))}
+              </select>
+            )}
+            <input
+              aria-label={i ? "Brinde extra " + i : "Brinde principal"}
+              maxLength={48}
+              value={item.name}
+              placeholder="Nome do brinde (opcional)"
+              onChange={(e) => edit(i, { name: e.target.value })}
+            />
+            {kind === "mixed" && (
+              <label>
+                Etapa
+                <select
+                  aria-label={i ? "Etapa do extra " + i : "Etapa do principal"}
+                  value={item.stage}
+                  onChange={(e) => edit(i, { stage: Number(e.target.value) })}
+                >
+                  {items.map((_, j) => (
+                    <option key={j} value={j + 1}>
+                      Etapa {j + 1}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+        ))}
+      {!simple && (
+        <>
+          <button
+            className="addGift"
+            onClick={() =>
+              change({ ...plan, items: [...items, extra(options[0])] })
+            }
+          >
+            <Plus size={16} />
+            Adicionar brinde extra
+          </button>
+          {items.some((p) => isLine(p.rule)) && (
+            <>
+              <button
+                role="switch"
+                className="repeatLines"
+                aria-checked={plan.repeatLines !== false}
+                onClick={() =>
+                  change({ ...plan, repeatLines: plan.repeatLines === false })
+                }
+              >
+                Permitir ganhar em outra linha{" "}
+                <span aria-hidden>
+                  {plan.repeatLines !== false ? "Sim" : "Não"}
+                </span>
+              </button>
+              <p>
+                {plan.repeatLines !== false
+                  ? "Cada prêmio exige uma linha diferente."
+                  : "Um prêmio de linha por pessoa."}{" "}
+                Todos seguem na disputa pela cartela cheia.
+              </p>
+            </>
+          )}
+          <section className="stageList">
+            <b>Ordem da jogada</b>
+            {[...new Set(pos)]
+              .sort((a, b) => a - b)
+              .map((n) => (
+                <div key={n}>
+                  <strong>{n}</strong>
+                  <div>
+                    {configured.items
+                      .filter((x) => x.stage === n)
+                      .map((x, i) => (
+                        <div key={i}>
+                          {rules[x.rule]}
+                          {x.name !== rules[x.rule] ? " · " + x.name : ""}
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              ))}
+          </section>
+        </>
+      )}
+      {error && <p className="bad">{error}</p>}
+      <Button
+        disabled={!!error}
+        onClick={() =>
+          save(
+            simple ? single : "full",
+            simple && (single !== "full" || !items[0].name.trim())
+              ? undefined
+              : configured,
+          )
+        }
+      >
+        Iniciar jogada
+      </Button>
+    </article>
   );
 }
 export function PrizeBoard({
@@ -171,7 +305,7 @@ export function PrizeBoard({
     <article className="gifts">
       <h3>
         <Gift size={18} />
-        Brindes · Rodada {number}
+        Jogada {number} · {open.length ? "Etapa " + open[0].stage : "Concluída"}
       </h3>
       {round.plan.items.length > 1 && <p>{orders[round.plan.order]}</p>}
       {round.plan.items.filter((p) => isLine(p.rule)).length > 1 && (
@@ -192,7 +326,7 @@ export function PrizeBoard({
               <div>
                 <b>{a.name}</b>
                 <span>
-                  {a.id === 0 ? "Principal · " : ""}
+                  Etapa {a.stage} · {a.id === 0 ? "Principal · " : ""}
                   {rules[a.rule]}
                 </span>
               </div>

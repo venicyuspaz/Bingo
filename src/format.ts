@@ -167,9 +167,7 @@ export const description = (f: Format) =>
   shape(f).rows +
   " × " +
   f.cols +
-  (f.free ? " · Centro livre" : "") +
-  " · " +
-  rules[f.rule];
+  (f.free ? " · Centro livre" : "");
 export function ballLabel(n: number, f = classic) {
   if (f.layout !== "bands" || f.cols !== 5) return String(n);
   return "BINGO"[Math.ceil((n * 5) / f.balls) - 1] + n;

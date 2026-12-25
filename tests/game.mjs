@@ -38,6 +38,32 @@ test("prêmios de linha por pessoa, célula e rodada", () => {
   assert.equal(prizeProgress(round, p, "row").reason, "");
 });
 import { openPrizes, canAward, readPlan } from "../src/prizes.ts";
+test("mista só avança com todas as confirmações e preserva os IDs", () => {
+  const round = {
+    ...start(false, true),
+    plan: {
+      order: "mixed",
+      items: [
+        { name: "Principal", rule: "full", stage: 3 },
+        { name: "A", rule: "row", stage: 1 },
+        { name: "B", rule: "col", stage: 1 },
+        { name: "C", rule: "corners", stage: 2 },
+      ],
+    },
+  };
+  const ids = () => openPrizes(round).map((a) => a.id);
+  assert.deepEqual(ids(), [1, 2]);
+  round.claims.push(
+    { name: "Ana", prize: 1, status: "Confirmado" },
+    { name: "Lia", prize: 2, status: "Recusado" },
+  );
+  assert.deepEqual(ids(), [2]);
+  assert.equal(canAward(round, 0), false);
+  round.claims.push({ name: "Lu", prize: 2, status: "Confirmado" });
+  assert.deepEqual(ids(), [3]);
+  round.claims.push({ name: "Lia", prize: 3, status: "Confirmado" });
+  assert.deepEqual(ids(), [0]);
+});
 test("brindes em sequência, duplicidade, principal e histórico", () => {
   const f = presets[60],
     card = example(f);

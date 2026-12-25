@@ -4,20 +4,18 @@ import {
   description,
   problem,
   presets,
-  rules,
   shape,
   example,
   type Format,
-  type Rule,
 } from "./format";
 import "./settings.css";
 export function Settings({
   value: f,
-  prizes,
+
   change,
 }: {
   value: Format;
-  prizes?: boolean;
+
   change: (next: Format) => void;
 }) {
   const [mode, setMode] = useState("75");
@@ -110,21 +108,6 @@ export function Settings({
         </p>
       ) : (
         <>
-          {!prizes && (
-            <label>
-              Regra de vitória
-              <select
-                value={f.rule}
-                onChange={(e) => update({ rule: e.target.value as Rule })}
-              >
-                {available(f).map((r) => (
-                  <option key={r} value={r}>
-                    {rules[r]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
           <div className="sampleFormat">
             <div
               className="mini"

@@ -93,6 +93,7 @@ export function ReportView({
                 <div>
                   <b>{a.name}</b>
                   <span>
+                    {a.stage && "Etapa " + a.stage + " · "}
                     {a.id ? "Extra " + a.id : "Principal"} · {rules[a.rule]}
                   </span>
                 </div>

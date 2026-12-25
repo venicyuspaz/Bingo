@@ -92,7 +92,10 @@ export async function poster(r: Report) {
   for (const gift of r.gifts ?? []) {
     box(46, y, 708, 104, 20, gift.id === 0 ? gold : green);
     text(
-      (gift.id === 0 ? "Principal" : "Extra " + gift.id) + " · " + gift.name,
+      (gift.stage ? "Etapa " + gift.stage + " · " : "") +
+        (gift.id === 0 ? "Principal" : "Extra " + gift.id) +
+        " · " +
+        gift.name,
       68,
       y + 39,
       28,

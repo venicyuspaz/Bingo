@@ -264,6 +264,15 @@ function App() {
                 }}
               />
             </>
+          ) : round.preparing ? (
+            <article className="lobby">
+              <Trophy className="mx-auto" />
+              <h2>Preparando a jogada</h2>
+              <p>
+                Você já entrou. Assim que o administrador definir as regras, sua
+                cartela aparecerá aqui.
+              </p>
+            </article>
           ) : round.closed && game.reports?.length ? (
             <>
               <ReportView report={game.reports[0]} />
@@ -465,7 +474,7 @@ function App() {
           <GroupPanel
             groupName={game.groupName}
             wait={wait}
-            currentPlan={round.plan}
+
             current={f}
             key={code + ":" + invite}
             code={code}

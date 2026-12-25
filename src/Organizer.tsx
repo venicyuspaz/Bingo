@@ -9,15 +9,15 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "./ui/button";
-import { rules, available, ballLabel, grid, shape, type Rule } from "./format";
+import { rules, ballLabel, grid, shape, type Rule } from "./format";
 import { formatOf, review, type Round, type Player, type Claim } from "./round";
 import "./organizer.css";
 import { summarize, type Report, dateLabel, rule } from "./report";
 import { ReportView } from "./ReportView";
-import { PrizeBoard, PrizeEditor } from "./PrizePanel";
+import { PrizeBoard, RoundEditor } from "./PrizePanel";
 import {
   canAward,
-  planError,
+  openPrizes,
   prizeProgress,
   isLine,
   type Plan,
@@ -52,8 +52,8 @@ export function Organizer({
   const [ball, setBall] = useState("");
   const [selected, select] = useState<Player | Claim | null>(null);
   const [setup, configure] = useState(false);
-  const [mode, setMode] = useState(f.rule);
-  const [plan, setPlan] = useState(round.plan);
+
+  const active = openPrizes(round);
   const prizeName = (c: Claim) =>
     c.prize === undefined ? undefined : round.plan?.items[c.prize]?.name;
   const last = draws.at(-1);
@@ -284,58 +284,52 @@ export function Organizer({
           Histórico de relatórios ({reports.length})
         </button>
       )}
-      {round.closed ? (
-        <ReportView report={reports[0]} />
+      {round.preparing || setup ? (
+        <RoundEditor
+          format={f}
+          plan={round.plan}
+          number={reports.length + 1}
+          cancel={round.preparing ? undefined : () => configure(false)}
+          save={(mode, plan) => {
+            reset(mode, plan);
+            configure(false);
+            setBall("");
+          }}
+        />
+      ) : round.closed ? (
+        <>
+          <ReportView report={reports[0]} />
+          <button
+            className="newRound"
+            onClick={() => {
+              configure(true);
+              window.scrollTo(0, 0);
+            }}
+          >
+            Nova rodada
+          </button>
+        </>
       ) : (
         <>
           {!last && !claims.length && (
-            <button
-              className="addGift"
-              onClick={() => {
-                setPlan(round.plan);
-                configure(!setup);
-              }}
-            >
-              {setup ? "Cancelar" : "Configurar jogada e brindes"}
+            <button className="addGift" onClick={() => configure(true)}>
+              Editar jogada
             </button>
           )}
-          {!last && setup && (
-            <article>
-              <h3>Jogada {reports.length + 1}</h3>
-              {!plan && (
-                <select
-                  aria-label="Regra de vitória"
-                  value={mode}
-                  onChange={(e) => setMode(e.target.value as Rule)}
-                >
-                  {available(f).map((r) => (
-                    <option key={r} value={r}>
-                      {rules[r]}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <PrizeEditor format={f} plan={plan} change={setPlan} />
-              <Button
-                disabled={!!planError(plan, f)}
-                onClick={() => {
-                  const rule = plan ? "full" : mode;
-                  update({
-                    ...round,
-                    format: { ...f, rule },
-                    full: rule === "full",
-                    plan,
-                  });
-                  configure(false);
-                }}
-              >
-                Salvar jogada
-              </Button>
-            </article>
-          )}
-          {!setup && <PrizeBoard round={round} number={reports.length + 1} />}
+          <PrizeBoard round={round} number={reports.length + 1} />
           <section className="hero">
-            <small>● &nbsp; {rules[f.rule].toUpperCase()}</small>
+            <small>
+              ● &nbsp;{" "}
+              {round.plan
+                ? active.length
+                  ? "ETAPA " +
+                    active[0].stage +
+                    " · " +
+                    active.length +
+                    (active.length === 1 ? " OBJETIVO" : " OBJETIVOS")
+                  : "PRÊMIOS DEFINIDOS"
+                : rules[f.rule].toUpperCase()}
+            </small>
             <div className="row">
               <div>
                 <h2>
@@ -425,7 +419,11 @@ export function Organizer({
               <Trophy size={18} />
               Jogadores · {results.length}
             </h3>
-            <p>Progresso pelo sorteio, mesmo sem marcação.</p>
+            <p>
+              {round.plan
+                ? "Progresso para a cartela cheia."
+                : "Progresso pelo sorteio, mesmo sem marcação."}
+            </p>
             {results.map(({ player, left, hits }) => (
               <button
                 className="person"
@@ -492,46 +490,6 @@ export function Organizer({
                 <p>Confira os pedidos pendentes antes de finalizar.</p>
               )}
             </>
-          )}
-        </>
-      )}
-      {round.closed && (
-        <>
-          <button className="newRound" onClick={() => configure(!setup)}>
-            {setup ? "Cancelar" : "Nova rodada"}
-          </button>
-          {setup && (
-            <article>
-              <h3>Iniciar outra rodada</h3>
-              <p>
-                A nova rodada começa sem marcas. As cartelas e os relatórios
-                salvos serão mantidos.
-              </p>
-              {!plan && (
-                <select
-                  aria-label="Regra de vitória"
-                  value={mode}
-                  onChange={(e) => setMode(e.target.value as Rule)}
-                >
-                  {available(f).map((r) => (
-                    <option key={r} value={r}>
-                      {rules[r]}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <PrizeEditor format={f} plan={plan} change={setPlan} />
-              <Button
-                disabled={!!planError(plan, f)}
-                onClick={() => {
-                  reset(plan ? "full" : mode, plan);
-                  configure(false);
-                  setBall("");
-                }}
-              >
-                Iniciar do zero
-              </Button>
-            </article>
           )}
         </>
       )}

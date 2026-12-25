@@ -1,7 +1,6 @@
 import { requestEntry, type Admission } from "./admission";
 import { Settings } from "./Settings";
-import { PrizeEditor } from "./PrizePanel";
-import { planError, type Plan } from "./prizes";
+
 import {
   classic,
   problem,
@@ -17,7 +16,7 @@ import { codePattern, createGroup, read, type Game } from "./groups";
 type Props = {
   groupName?: string;
   wait: (t: Admission) => void;
-  currentPlan?: Plan;
+
   code: string;
   current: Format;
   invite: string;
@@ -29,7 +28,7 @@ type Props = {
 export function GroupPanel({
   groupName,
   wait,
-  currentPlan,
+
   current,
   code,
   invite,
@@ -39,8 +38,7 @@ export function GroupPanel({
   close,
 }: Props) {
   const [format, changeFormat] = useState(classic);
-  const [plan, setPlan] = useState<Plan>();
-  const active: Format = plan ? { ...format, rule: "full" } : format;
+
   const invited = invite
     ? decode(new URLSearchParams(location.search).get("format"))
     : undefined;
@@ -65,16 +63,11 @@ export function GroupPanel({
     encode(current) +
     "#" +
     code +
-    (currentPlan ? "~" + encodeURIComponent(JSON.stringify(currentPlan)) : "") +
     (groupName
       ? "&" + new URLSearchParams({ grupo: groupName }).toString()
       : "");
   const clean = name.trim().replace(/\s+/g, " ").normalize();
-  const ready =
-    !!clean &&
-    (create
-      ? !problem(active) && !planError(plan, active)
-      : codePattern.test(id));
+  const ready = !!clean && (create ? !problem(format) : codePattern.test(id));
   const saved = create
     ? Object.keys(localStorage)
         .filter((k) => k.startsWith("bingo:") && codePattern.test(k.slice(6)))
@@ -131,8 +124,8 @@ export function GroupPanel({
             if (!ready) return;
 
             if (create) {
-              const result = createGroup(clean, active, title);
-              result.game.round.plan = plan;
+              const result = createGroup(clean, format, title);
+
               enter(result.code, result.game, true);
               return;
             }
@@ -192,10 +185,11 @@ export function GroupPanel({
           )}
           {create ? (
             <>
-              <Settings value={active} prizes={!!plan} change={changeFormat} />
-              {!problem(active) && (
-                <PrizeEditor plan={plan} format={active} change={setPlan} />
-              )}
+              <Settings value={format} change={changeFormat} />
+              <p>
+                Depois de criar o grupo, defina as regras e os brindes de cada
+                jogada.
+              </p>
             </>
           ) : invited && id === invite ? (
             <p>{description(invited)}</p>

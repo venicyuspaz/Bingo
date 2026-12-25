@@ -68,16 +68,13 @@ try {
   await page.getByLabel("Bolas na gaiola").fill("60");
   await page.getByLabel("Nº na cartela").fill("4");
   await page.getByLabel("Colunas", { exact: true }).fill("2");
-  await click("Cadastrar brindes");
-  await page.getByLabel("Brinde principal").fill("Cesta");
-  await click("Adicionar brinde extra");
-  await page.getByLabel("Brinde extra 1").fill("Caneca");
-  await page.getByLabel("Ordem dos prêmios").selectOption("before");
+  assert.equal(await dialog.getByText("Regra de vitória").count(), 0);
+  assert.equal(await dialog.locator(".editGifts").count(), 0);
   await submit();
   const url = await page.getByLabel("Link de convite").inputValue();
   const code = new URL(url).hash.slice(1, 7);
   await click("Abrir painel");
-  await page.getByText("Jogadores · 0").waitFor();
+  await page.getByText("Configurar jogada 1").waitFor();
   assert.equal(await page.locator(".board").count(), 0);
   await click("Início");
   await home();
@@ -112,7 +109,7 @@ try {
     await player.getByRole("heading", { name: title }).waitFor();
     assert.equal(await player.locator(".board,.host").count(), 0);
     await page.getByText("Pedidos de entrada · 1").waitFor();
-    await page.getByText("Jogadores · 0").waitFor();
+    assert.equal(await page.locator(".host .person").count(), 0);
   };
   await ask();
   await player.reload();
@@ -126,6 +123,12 @@ try {
   await page.getByText("Pedidos de entrada · 1").waitFor({ state: "hidden" });
   await ask();
   await click("Aprovar");
+  await player.getByText("Preparando a jogada").waitFor();
+  await click("Sequencial");
+  await page.getByLabel("Brinde principal").fill("Cesta");
+  await page.getByLabel("Brinde extra 1").fill("Caneca");
+  await page.getByLabel("Ordem dos prêmios").selectOption("before");
+  await click("Iniciar jogada");
   await player.getByText("Caneca", { exact: true }).waitFor();
   await player.reload();
   await player.getByText("Jogador · Nina").waitFor();
@@ -192,16 +195,46 @@ try {
   });
   assert.equal(await repeat.getAttribute("aria-checked"), "true");
   await repeat.click();
-  await page.getByLabel("Ordem dos prêmios").selectOption("parallel");
-  await click("Iniciar do zero");
+  await click("Simultânea");
+  await click("Iniciar jogada");
   await player.getByText("Um prêmio de linha por jogador").waitFor();
   await draw(["1", "2", "3", "4"]);
   for (const n of ["1", "2", "3", "4"]) await play(n);
   await win("Caneca");
   await player.getByText("Limite atingido").waitFor();
   await win("Mochila");
-  await click("Histórico de relatórios (1)");
-  await page.locator(".archiveItem").click();
+  await click("Finalizar rodada");
+  await click("Encerrar e salvar relatório");
+  await click("Nova rodada");
+  await click("Mista");
+  await page.getByLabel("Objetivo do extra 2").selectOption("col");
+  await page.getByLabel("Etapa do principal").selectOption("2");
+  await page.getByLabel("Etapa do extra 1").selectOption("1");
+  await page.getByLabel("Etapa do extra 2").selectOption("1");
+  await repeat.click();
+  await click("Iniciar jogada");
+  await player.getByText("Jogada 3 · Etapa 1").waitFor();
+  await draw(["1", "2", "3", "4"]);
+  for (const n of ["1", "2", "3", "4"]) await play(n);
+  await win("Caneca");
+  await play("Gritar bingo!");
+  assert.equal(await player.locator(".prizePick").count(), 1);
+  assert.equal(
+    await player.locator(".prizePick").filter({ hasText: "Mochila" }).count(),
+    0,
+  );
+  await play("Fechar");
+  await win("Livro");
+  await player.getByText("Jogada 3 · Etapa 2").waitFor();
+  await win("Mochila");
+  await click("Finalizar rodada");
+  await click("Encerrar e salvar relatório");
+  await page
+    .locator(".report")
+    .getByText("Etapa 2 · Principal · Cartela cheia", { exact: true })
+    .waitFor();
+  await click("Histórico de relatórios (3)");
+  await page.locator(".archiveItem").last().click();
   await page.getByText("Cesta", { exact: true }).waitFor();
   console.log("Mobile OK");
 } finally {
