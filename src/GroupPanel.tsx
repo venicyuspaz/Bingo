@@ -1,27 +1,55 @@
+import { Settings } from "./Settings";
+import {
+  classic,
+  problem,
+  encode,
+  decode,
+  description,
+  type Format,
+} from "./format";
 import { useState } from "react";
 import { Copy, LogIn, Users } from "lucide-react";
 import { Button } from "./ui/button";
 import { codePattern, createGroup, joinGroup, type Game } from "./groups";
 type Props = {
   code: string;
+  current: Format;
   invite: string;
   owner: string;
   enter: (id: string, game: Game, created: boolean) => void;
   leave: () => void;
 };
-export function GroupPanel({ code, invite, owner, enter, leave }: Props) {
+export function GroupPanel({
+  current,
+  code,
+  invite,
+  owner,
+  enter,
+  leave,
+}: Props) {
   const [mode, modeTo] = useState<"create" | "join" | "info">(
     invite ? "join" : code ? "info" : "join",
   );
+  const [format, changeFormat] = useState(classic);
+  const invited = invite
+    ? decode(new URLSearchParams(location.search).get("format"))
+    : undefined;
   const [id, setId] = useState(invite || code);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const create = mode === "create";
-  const link = location.origin + location.pathname + "#" + code;
+  const link =
+    location.origin +
+    location.pathname +
+    "?format=" +
+    encode(current) +
+    "#" +
+    code;
   const clean = name.trim().replace(/\s+/g, " ").normalize();
-  const ready = !!clean && (create || codePattern.test(id));
+  const ready = !!clean && (create ? !problem(format) : codePattern.test(id));
   function change(next: "create" | "join") {
+    changeFormat(classic);
     modeTo(next);
     setError("");
     setName("");
@@ -37,6 +65,7 @@ export function GroupPanel({ code, invite, owner, enter, leave }: Props) {
       </h2>
       {mode === "info" ? (
         <>
+          <p>{description(current)}</p>
           {owner && <p>Organizador · {owner}</p>}
           <input
             aria-label="Link de convite"
@@ -57,7 +86,10 @@ export function GroupPanel({ code, invite, owner, enter, leave }: Props) {
             <Copy />
             {copied ? "Link copiado" : "Copiar convite"}
           </Button>
-          <p>O convite já preenche o código. Basta digitar o nome.</p>
+          <p>
+            O convite leva o código e as regras. Em outro aparelho, use o link
+            para carregar o formato.
+          </p>
           <Button onClick={() => change("join")}>
             <LogIn />
             Entrar no grupo
@@ -70,7 +102,9 @@ export function GroupPanel({ code, invite, owner, enter, leave }: Props) {
             e.preventDefault();
             if (!ready) return;
 
-            const result = create ? createGroup(clean) : joinGroup(id, clean);
+            const result = create
+              ? createGroup(clean, format)
+              : joinGroup(id, clean, id === invite ? invited : undefined);
             enter(result.code, result.game, create);
           }}
         >
@@ -107,6 +141,11 @@ export function GroupPanel({ code, invite, owner, enter, leave }: Props) {
               retoma a mesma cartela.
             </p>
           )}
+          {create ? (
+            <Settings value={format} change={changeFormat} />
+          ) : invited && id === invite ? (
+            <p>{description(invited)}</p>
+          ) : null}
           <Button disabled={!ready}>
             <LogIn />
             {create ? "Criar grupo" : "Entrar no grupo"}

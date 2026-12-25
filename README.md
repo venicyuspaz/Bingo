@@ -1,5 +1,11 @@
 # Bingo
 
+## Formato do grupo
+
+Em **Entrar no grupo → Criar novo grupo**, escolha 75 bolas (5 × 5, com ou sem centro livre), 80 bolas (4 × 4), 90 bolas (3 × 9, cinco números por linha) ou **Personalizar**. O protótipo permite de 1 a 999 bolas, 1 a 100 números por cartela e 1 a 10 colunas. Ajuste as faixas de numeração e escolha a condição de vitória. No modelo de 90 bolas, use uma linha, duas linhas ou cartela cheia. Cada rodada tem um único objetivo.
+
+O convite carrega as regras no primeiro acesso. Em outro navegador, use o link completo. O código sozinho recupera grupos locais ou cria uma simulação de 75 bolas. As marcações, decisões e alterações de regra posteriores continuam locais.
+
 ## Relatórios
 
 No painel do organizador, resolva os pedidos e toque em **Finalizar rodada**. Revise a prévia e confirme para salvar o resumo no navegador. Abra **Histórico de relatórios** para recuperar os registros do grupo. O relatório inclui nomes, quantidade de acertos, vencedores confirmados e números que faltaram no sorteio. Em caso de empate entre combinações, aparece uma das mais próximas. O compartilhamento usa a imagem PNG quando disponível, com alternativas de texto e download.
@@ -24,7 +30,8 @@ Em **Entrar no grupo**, informe seu nome e o código alfanumérico de seis carac
 
 Use Node 24, npm ci e npm run dev. Rode npm test para as regras, npm run build para validar TypeScript e gerar dist e npm run mobile para testar a compilação com Chrome e Playwright. Para publicar, atualize docs com o conteúdo de dist e envie a main ao GitHub Pages.
 
-- src/game.ts contém as regras de 75 bolas.
+- src/format.ts define os modelos, faixas, objetivos e parâmetros do convite.
+- src/game.ts valida cartelas e calcula o progresso.
 - src/main.tsx gerencia grupos, jogo e persistência.
 - src/CardEditor.tsx permite conferir a foto e cadastrar os números.
 - src/ui/button.tsx adapta o [Button do shadcn/ui](https://ui.shadcn.com/docs/components/button).

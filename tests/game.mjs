@@ -1,6 +1,59 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { demo, valid, progress, toggle } from "../src/game.ts";
+import {
+  presets,
+  example,
+  problem,
+  decode,
+  encode,
+  patterns,
+  ballLabel,
+} from "../src/format.ts";
+test("modelos, convite e validação de cartela", () => {
+  for (const f of Object.values(presets)) {
+    assert.equal(problem(f), "");
+    assert.deepEqual(decode(encode(f)), f);
+    const card = example(f);
+    assert.ok(valid(card, f));
+    assert.equal(card.filter(Boolean).length, f.count);
+    assert.equal(progress(card, card.filter(Boolean), f).percent, 100);
+    assert.ok(!valid(card.with(0, f.balls + 1), f));
+  }
+  assert.ok(problem({ ...presets.custom, balls: 10 }));
+  assert.equal(decode("90-15-0-0-ticket-row"), undefined);
+  assert.equal(ballLabel(90, presets[90]), "90");
+  const f = presets[90],
+    card = example(f);
+  const marks = card.slice(0, 9).filter(Boolean);
+  assert.equal(marks.length, 5);
+  assert.ok(review({ name: "Teste", card, marks }, marks, false, f).valid);
+  assert.equal(progress(card, [], f).left, 5);
+  const two = { ...f, rule: "double" };
+  const winning = card.filter((n, i) => n && (i < 9 || i >= 18));
+  assert.equal(progress(card, marks, two).left, 5);
+  assert.equal(progress(card, winning.slice(1), two).left, 1);
+  assert.equal(progress(card, winning, two).completed, 1);
+  assert.ok(
+    review({ name: "Teste", card, marks: winning }, winning, false, two).valid,
+  );
+  assert.ok(!valid(card.with(0, 0).with(14, 51), f));
+});
+test("quatro cantos e cartela personalizada", () => {
+  const f = { ...presets.custom, rule: "corners" };
+  const card = example(f),
+    marks = [1, 5, 16, 20];
+  assert.equal(patterns(f).length, 1);
+  assert.equal(progress(card, marks, f).completed, 1);
+  assert.equal(progress(card, marks, presets.custom).left, 16);
+  const report = summarize(
+    { ...start(), format: f, draws: [1, 5, 16] },
+    { name: "Júlia", card, marks },
+    1,
+  );
+  assert.deepEqual(report.rows[0].missing, [20]);
+  assert.match(summaryText(report), /Por uma bola · 20/);
+});
 import { summarize, summaryText } from "../src/report.ts";
 test("relatório distingue vitória confirmada, objetivo atingido e quase bingo", () => {
   const round = start(true);

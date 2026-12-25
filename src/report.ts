@@ -1,8 +1,10 @@
-import { lines } from "./game.ts";
-import { label, type Round, type Player } from "./round.ts";
+import { patterns, ballLabel, classic, rules } from "./format.ts";
+import { formatOf, type Round, type Player } from "./round.ts";
 
 export function summarize(round: Round, me: Player, number: number) {
   const { draws, claims, full } = round;
+  const format = formatOf(round);
+  const lines = patterns(format);
   const rows = [me, ...round.players]
     .map(({ name, card }) => {
       const options = full
@@ -29,6 +31,7 @@ export function summarize(round: Round, me: Player, number: number) {
     );
   return {
     number,
+    format,
     rows,
     full,
     count: draws.length,
@@ -37,7 +40,7 @@ export function summarize(round: Round, me: Player, number: number) {
 }
 export type Report = ReturnType<typeof summarize>;
 export type Row = Report["rows"][number];
-export function result(row: Row) {
+export function result(row: Row, format = classic) {
   if (row.at) return "Vitória confirmada na " + row.at + "ª bola";
   if (!row.missing.length) return "Completou sem vitória confirmada";
   return (
@@ -45,7 +48,7 @@ export function result(row: Row) {
       ? "Por uma bola"
       : "Faltaram " + row.missing.length) +
     " · " +
-    row.missing.map(label).join(", ")
+    row.missing.map((n) => ballLabel(n, format)).join(", ")
   );
 }
 export const dateLabel = (r: Report) =>
@@ -54,13 +57,13 @@ export const dateLabel = (r: Report) =>
     timeStyle: "short",
   });
 export const rule = (r: Report) =>
-  r.full ? "Cartela cheia" : "Linha, coluna ou diagonal";
+  r.full ? "Cartela cheia" : rules[r.format?.rule ?? "line"];
 export function summaryText(r: Report) {
   return [
     "Bingo • Rodada " + r.number + " • " + dateLabel(r),
     rule(r) + " • " + r.count + " bolas",
     ...r.rows.map(
-      (row) => (row.at ? "🏆 " : "") + row.name + " — " + result(row),
+      (row) => (row.at ? "🏆 " : "") + row.name + " — " + result(row, r.format),
     ),
   ].join("\n");
 }

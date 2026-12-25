@@ -9,8 +9,8 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "./ui/button";
-import { letters } from "./game";
-import { label, review, type Round, type Player, type Claim } from "./round";
+import { rules, available, ballLabel, grid, shape, type Rule } from "./format";
+import { formatOf, review, type Round, type Player, type Claim } from "./round";
 import "./organizer.css";
 import { summarize, type Report, dateLabel, rule } from "./report";
 import { ReportView } from "./ReportView";
@@ -21,7 +21,7 @@ type Props = {
   round: Round;
   me: Player;
   update: (r: Round) => void;
-  reset: (sample: boolean, full: boolean) => void;
+  reset: (sample: boolean, mode: Rule) => void;
   demo: boolean;
 };
 export function Organizer({
@@ -37,17 +37,20 @@ export function Organizer({
   const [past, openPast] = useState<Report | null>(null);
   const [preview, showPreview] = useState<Report | null>(null);
   const { draws, claims, players, full } = round;
+  const f = formatOf(round);
+  const { headers: letters, center } = shape(f);
+  const label = (n: number) => ballLabel(n, f);
   const [ball, setBall] = useState("");
   const [selected, select] = useState<Player | Claim | null>(null);
   const [setup, configure] = useState(false);
-  const [mode, setMode] = useState(full);
+  const [mode, setMode] = useState(f.rule);
   const last = draws.at(-1);
   const n = Number(ball);
   const duplicate = draws.includes(n);
   const pending = claims.filter((c) => c.status === "Em análise");
   const winners = claims.filter((c) => c.status === "Confirmado");
   const results = [me, ...players]
-    .map((player) => ({ player, ...review(player, draws, full) }))
+    .map((player) => ({ player, ...review(player, draws, full, f) }))
     .sort((a, b) => a.left - b.left);
   const canUndo = last && claims.every((c) => c.at < draws.length);
   if (past)
@@ -121,6 +124,7 @@ export function Organizer({
       selected,
       snapshot,
       full,
+      f,
     );
     return (
       <article className="audit">
@@ -132,8 +136,8 @@ export function Organizer({
           </button>
         </div>
         <p>
-          {full ? "Cartela cheia" : "Linha, coluna ou diagonal"} ·{" "}
-          {snapshot.length} bolas {request ? "no pedido" : "até agora"}
+          {rules[f.rule]} · {snapshot.length} bolas{" "}
+          {request ? "no pedido" : "até agora"}
         </p>
         <h2 className={valid ? "ok" : "bad"}>
           {valid ? "Bingo válido" : "Bingo inválido"}
@@ -152,13 +156,16 @@ export function Organizer({
             Saíram sem marca: {missed.map(label).join(", ")}
           </div>
         )}
-        <div className="matrix">
+        <div
+          className={f.cols > 5 ? "matrix compact" : "matrix"}
+          style={grid(f)}
+        >
           {letters.map((l) => (
             <b key={l}>{l}</b>
           ))}
-          {selected.card.map((v) => (
+          {selected.card.map((v, i) => (
             <span
-              key={v}
+              key={i}
               className={
                 wrong.includes(v)
                   ? "errorCell"
@@ -169,7 +176,7 @@ export function Organizer({
                       : ""
               }
             >
-              {v || "★"}
+              {v || (i === center ? "★" : "")}
               {wrong.includes(v) ? " ×" : correct.includes(v) ? " ✓" : ""}
             </span>
           ))}
@@ -221,12 +228,12 @@ export function Organizer({
       ) : (
         <>
           <section className="hero">
-            <small>
-              ● &nbsp; {full ? "CARTELA CHEIA" : "LINHA, COLUNA OU DIAGONAL"}
-            </small>
+            <small>● &nbsp; {rules[f.rule].toUpperCase()}</small>
             <div className="row">
               <div>
-                <h2>{draws.length} de 75 bolas</h2>
+                <h2>
+                  {draws.length} de {f.balls} bolas
+                </h2>
                 <div>
                   {last ? "Última sorteada" : "Aguardando a primeira bola"}
                 </div>
@@ -238,7 +245,7 @@ export function Organizer({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (n >= 1 && n <= 75 && !duplicate) {
+                if (n >= 1 && n <= f.balls && !duplicate) {
                   update({ ...round, draws: [...draws, n] });
                   setBall("");
                 }
@@ -247,19 +254,21 @@ export function Organizer({
               <input
                 aria-label="Bola sorteada"
                 inputMode="numeric"
-                placeholder="Número de 1 a 75"
+                placeholder={"Número de 1 a " + f.balls}
                 value={ball}
-                maxLength={2}
+                maxLength={String(f.balls).length}
                 onChange={(e) => setBall(e.target.value.replace(/\D/g, ""))}
               />
-              <Button disabled={duplicate || n < 1 || n > 75}>
+              <Button disabled={duplicate || n < 1 || n > f.balls}>
                 <Plus />
                 Registrar
               </Button>
             </form>
-            {ball && (duplicate || n < 1 || n > 75) && (
+            {ball && (duplicate || n < 1 || n > f.balls) && (
               <div role="alert">
-                {duplicate ? "Essa bola já saiu." : "Use um número de 1 a 75."}
+                {duplicate
+                  ? "Essa bola já saiu."
+                  : "Use um número de 1 a " + f.balls + "."}
               </div>
             )}
             <div className="history">
@@ -316,8 +325,8 @@ export function Organizer({
               >
                 <b>{player.name}</b>
                 <span>
-                  <meter min="0" max="24" value={hits.length} />
-                  {hits.length}/24
+                  <meter min="0" max={f.count} value={hits.length} />
+                  {hits.length}/{f.count}
                 </span>
                 <strong className={!left ? "ok" : ""}>
                   {winners.some((c) => c.name === player.name)
@@ -384,11 +393,14 @@ export function Organizer({
               </p>
               <select
                 aria-label="Regra de vitória"
-                value={mode ? "full" : "line"}
-                onChange={(e) => setMode(e.target.value === "full")}
+                value={mode}
+                onChange={(e) => setMode(e.target.value as Rule)}
               >
-                <option value="line">Linha, coluna ou diagonal</option>
-                <option value="full">Cartela cheia</option>
+                {available(f).map((r) => (
+                  <option key={r} value={r}>
+                    {rules[r]}
+                  </option>
+                ))}
               </select>
               <Button
                 onClick={() => {
@@ -403,9 +415,9 @@ export function Organizer({
                 <button
                   className="newRound"
                   onClick={() => {
-                    reset(true, false);
+                    reset(true, "line");
                     configure(false);
-                    setMode(false);
+                    setMode("line");
                     setBall("");
                   }}
                 >

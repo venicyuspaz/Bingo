@@ -81,10 +81,12 @@ export function ReportView({
         <div className="standing" key={p.name}>
           <div className="row">
             <h3>{p.name}</h3>
-            <b>{p.hits}/24</b>
+            <b>
+              {p.hits}/{r.format?.count ?? 24}
+            </b>
           </div>
           <div className={p.at ? "ok" : p.missing.length === 1 ? "missed" : ""}>
-            {result(p)}
+            {result(p, r.format)}
           </div>
         </div>
       ))}
@@ -92,7 +94,7 @@ export function ReportView({
         Acertos pelo sorteio.{" "}
         {r.full
           ? "A lista mostra as bolas que faltaram na cartela."
-          : "Mostramos uma das linhas, colunas ou diagonais mais próximas."}
+          : "Mostramos uma das combinações mais próximas da vitória."}
       </p>
       {!preview && (
         <>

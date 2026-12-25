@@ -1,11 +1,19 @@
+import { shape, grid, range, type Format } from "./format";
 import { useState, useEffect } from "react";
 import { Camera, Star } from "lucide-react";
-import { letters, valid } from "./game";
+import { valid } from "./game";
 import { Button } from "./ui/button";
 
-export function CardEditor({ save }: { save: (card: number[]) => void }) {
+export function CardEditor({
+  save,
+  format: f,
+}: {
+  format: Format;
+  save: (card: number[]) => void;
+}) {
+  const { headers: letters, size, center, ticket } = shape(f);
   const [photo, setPhoto] = useState("");
-  const [card, setCard] = useState<number[]>(Array(25).fill(0));
+  const [card, setCard] = useState<number[]>(Array(size).fill(0));
   useEffect(
     () => () => {
       if (photo) URL.revokeObjectURL(photo);
@@ -39,21 +47,26 @@ export function CardEditor({ save }: { save: (card: number[]) => void }) {
           src={photo}
         />
       )}
-      <div className="board edit">
+      <div
+        className={f.cols > 5 ? "board edit compact" : "board edit"}
+        style={grid(f)}
+      >
         {letters.map((l) => (
           <b key={l}>{l}</b>
         ))}
         {card.map((n, i) =>
-          i === 12 ? (
+          i === center ? (
             <span key={i}>
               <Star />
             </span>
           ) : (
             <input
               key={i}
-              aria-label={letters[i % 5] + " linha " + (1 + Math.floor(i / 5))}
+              aria-label={
+                letters[i % f.cols] + " linha " + (1 + Math.floor(i / f.cols))
+              }
               inputMode="numeric"
-              maxLength={2}
+              maxLength={String(f.balls).length}
               value={n || ""}
               onChange={(e) =>
                 setCard(
@@ -67,10 +80,15 @@ export function CardEditor({ save }: { save: (card: number[]) => void }) {
         )}
       </div>
       <p>
-        Use números distintos por coluna. B 1–15 · I 16–30 · N 31–45 · G 46–60 ·
-        O 61–75.
+        {card.filter(Boolean).length} de {f.count} números. Sem repetição.{" "}
+        {ticket && "Deixe quatro casas vazias por linha. "}
+        {f.layout === "open"
+          ? "Use de 1 a " + f.balls
+          : letters
+              .map((l, c) => l + " · " + range(f, c).join("–"))
+              .join(" / ")}
       </p>
-      <Button disabled={!valid(card)} onClick={() => save(card)}>
+      <Button disabled={!valid(card, f)} onClick={() => save(card)}>
         Usar esta cartela e zerar marcas
       </Button>
     </>

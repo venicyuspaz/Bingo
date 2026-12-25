@@ -1,3 +1,4 @@
+import { shape, rules, grid } from "./format";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -15,8 +16,8 @@ import { Button } from "./ui/button";
 import { CardEditor } from "./CardEditor";
 import { Organizer } from "./Organizer";
 import { ReportView } from "./ReportView";
-import { claim, start, type Round } from "./round";
-import { demo, letters, progress, toggle } from "./game";
+import { claim, start, formatOf, type Round } from "./round";
+import { progress, toggle } from "./game";
 import "@fontsource-variable/manrope/index.css";
 import "./style.css";
 
@@ -47,13 +48,15 @@ function App() {
   }, []);
   const dialog = useRef<HTMLDialogElement>(null);
   const { card, marks, example, round } = game;
+  const f = formatOf(round);
+  const { headers: letters, center } = shape(f);
   const me = { name: game.name, card, marks };
   const mine = round.claims.filter((c) => c.name === me.name).at(-1);
   const locked =
     (!!round.draws.length && (!!code || !round.players.length)) || !!mine;
   const blocked = mine && mine.status !== "Recusado";
   const update = (round: Round) => setGame({ ...game, round });
-  const { left, completed, percent } = progress(card, marks);
+  const { left, completed, percent } = progress(card, marks, f);
   useEffect(() => {
     localStorage.setItem("bingo:" + code, JSON.stringify(game));
     localStorage.setItem("bingo:last", code);
@@ -63,11 +66,11 @@ function App() {
     else dialog.current?.close();
     if (!panel && invite) {
       setInvite("");
-      history.replaceState(null, "", location.pathname + location.search);
+      history.replaceState(null, "", location.pathname);
     }
   }, [panel]);
   function enter(id: string, next: Game, created: boolean) {
-    history.replaceState(null, "", location.pathname + location.search);
+    history.replaceState(null, "", location.pathname);
     setInvite("");
     setGame(next);
     setHost(false);
@@ -131,15 +134,20 @@ function App() {
               round: { ...round, closed: true },
             })
           }
-          reset={(sample, full) => {
+          reset={(sample, mode) => {
+            const full = mode === "full";
+            const format = { ...f, rule: mode };
             setGame({
               ...game,
               round: code
                 ? {
                     ...start(false, full),
+                    format,
                     players: round.players.map((p) => ({ ...p, marks: [] })),
                   }
-                : start(sample, full),
+                : sample
+                  ? start(true)
+                  : { ...start(false, full), format },
               marks: sample && example ? [3, 17, 52, 7, 48, 41, 71] : [],
             });
             window.scrollTo(0, 0);
@@ -159,25 +167,23 @@ function App() {
             <h2 aria-live="polite" key={marks.length}>
               {percent === 100
                 ? "Cartela cheia!"
-                : round.full
-                  ? "Faltam " + (24 - marks.length) + " números"
-                  : completed
-                    ? "Bingo!"
-                    : left === 1
-                      ? "Falta só 1!"
-                      : "Faltam " + left + " números"}
+                : completed
+                  ? "Bingo!"
+                  : left === 1
+                    ? "Falta só 1!"
+                    : "Faltam " + left + " números"}
             </h2>
             <div>
               {round.full
                 ? "Objetivo • Cartela cheia"
                 : completed
-                  ? completed + " linha(s) • Confira com o organizador"
-                  : "Para completar a primeira linha"}
+                  ? "Confira com o organizador"
+                  : rules[f.rule]}
             </div>
             <div className="balls" aria-hidden="true">
-              <i>23</i>
-              <i>7</i>
-              <i>54</i>
+              <i>{Math.min(23, Math.ceil(f.balls / 2))}</i>
+              <i>{Math.min(7, Math.ceil(f.balls / 5))}</i>
+              <i>{Math.min(54, f.balls)}</i>
             </div>
           </section>
           <article>
@@ -204,11 +210,14 @@ function App() {
                 </div>
                 <strong>{percent}%</strong>
               </aside>
-              <div className="board">
+              <div
+                className={f.cols > 5 ? "board compact" : "board"}
+                style={grid(f)}
+              >
                 {letters.map((l) => (
                   <b key={l}>{l}</b>
                 ))}
-                {card.map((n) =>
+                {card.map((n, i) =>
                   n ? (
                     <button
                       key={n}
@@ -219,6 +228,8 @@ function App() {
                       {n}
                       {marks.includes(n) && <Check size={12} />}
                     </button>
+                  ) : i !== center ? (
+                    <span key={"space" + i} className="blank" aria-hidden />
                   ) : (
                     <span key={0} aria-label="Livre">
                       <Star fill="currentColor" />
@@ -228,7 +239,9 @@ function App() {
               </div>
             </div>
             <div className="row bottom">
-              <strong>{marks.length} de 24 marcados</strong>
+              <strong>
+                {marks.length} de {f.count} marcados
+              </strong>
               <button
                 disabled={!marks.length || !!blocked}
                 onClick={() => mark(marks[marks.length - 1])}
@@ -287,6 +300,7 @@ function App() {
         </button>
         {panel === "card" && (
           <CardEditor
+            format={f}
             save={(card) => {
               setGame({ ...game, card, marks: [], example: false });
               setPanel(null);
@@ -309,6 +323,7 @@ function App() {
         )}
         {panel === "group" && (
           <GroupPanel
+            current={f}
             key={code + ":" + invite}
             code={code}
             owner={game.owner || ""}

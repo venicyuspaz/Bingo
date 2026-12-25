@@ -1,4 +1,4 @@
-import { demo, letters, progress } from "./game.ts";
+import { demo, progress } from "./game.ts";
 export type Player = {
   example?: boolean;
   name: string;
@@ -11,20 +11,30 @@ export type Claim = Player & {
 };
 export type Round = {
   closed?: boolean;
+  format?: Format;
   draws: number[];
   full: boolean;
   players: Player[];
   claims: Claim[];
 };
-export const label = (n: number) => letters[Math.floor((n - 1) / 15)] + n;
-export function review(player: Player, draws: number[], full: boolean) {
+import { classic, type Format } from "./format.ts";
+export function formatOf(round: Round) {
+  const format = round.format ?? classic;
+  return round.full ? { ...format, rule: "full" as const } : format;
+}
+export function review(
+  player: Player,
+  draws: number[],
+  full: boolean,
+  format = classic,
+) {
   const { card, marks } = player;
   const hits = card.filter((n) => n && draws.includes(n));
   const wrong = marks.filter((n) => !hits.includes(n));
   const missed = hits.filter((n) => !marks.includes(n));
   const correct = hits.filter((n) => marks.includes(n));
   const remaining = (values: number[]) =>
-    full ? 24 - values.length : progress(card, values).left;
+    full ? format.count - values.length : progress(card, values, format).left;
   return {
     hits,
     wrong,

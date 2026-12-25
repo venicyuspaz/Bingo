@@ -81,8 +81,8 @@ export async function poster(r: Report) {
   r.rows.forEach((row, i) => {
     box(46, y, 708, heights[i] - 10, 21, row.at ? gold : "white");
     text(row.name, 69, y + 45, 32, ink, 495);
-    text(row.hits + "/24", 618, y + 44, 26, ink);
-    const words = result(row).split(" ");
+    text(row.hits + "/" + (r.format?.count ?? 24), 610, y + 44, 26, ink, 132);
+    const words = result(row, r.format).split(" ");
     let line = "",
       offset = 0;
     ctx.font = '800 23px "Manrope Variable", sans-serif';

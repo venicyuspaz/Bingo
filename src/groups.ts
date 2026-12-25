@@ -1,3 +1,4 @@
+import { classic, example, type Format } from "./format";
 import { demo } from "./game";
 import { start, type Round, type Player } from "./round";
 export type Game = Player & {
@@ -37,22 +38,35 @@ export function switchPlayer(game: Game, name: string): Game {
   return {
     ...game,
     name: player?.name ?? name,
-    card: player?.card ?? demo,
+    card: player?.card ?? example(round.format ?? classic),
     marks: player?.marks ?? [],
     example: player?.example ?? true,
     round: { ...round, players: others },
   };
 }
 
-export function createGroup(name: string) {
+export function createGroup(name: string, format = classic) {
   let code = "";
   do {
     code = crypto.randomUUID().slice(0, 6).toUpperCase();
   } while (localStorage.getItem("bingo:" + code));
-  return { code, game: { ...read(code), name, owner: name } };
+  return {
+    code,
+    game: {
+      ...read(code),
+      name,
+      owner: name,
+      card: example(format),
+      round: { ...start(false, format.rule === "full"), format },
+    },
+  };
 }
-export function joinGroup(code: string, name: string) {
+export function joinGroup(code: string, name: string, format?: Format) {
   const game = read(code);
+  if (format && !localStorage.getItem("bingo:" + code)) {
+    game.card = example(format);
+    game.round = { ...start(false, format.rule === "full"), format };
+  }
   if (!game.owner && !game.named) {
     return {
       code,
