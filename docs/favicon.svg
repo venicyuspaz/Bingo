@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <title>Bingo</title>
+  <rect width="32" height="32" rx="8" fill="#3927aa"/>
+  <circle cx="16" cy="16" r="14" fill="#ffca32"/>
+  <circle cx="16" cy="16" r="10.6" fill="white"/>
+  <path fill="#231963" fill-rule="evenodd" d="M10 9H17C22.5 9 23.3 14 20 15.6C24 17 23 23 17 23H10ZM14 12V15H17Q20 13.5 17 12ZM14 17V20H17Q20.5 18.5 17 17Z"/>
+</svg>
